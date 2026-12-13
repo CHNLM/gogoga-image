@@ -38,6 +38,8 @@ test("插多张：并排，一行最多 4 张，题注在最后一行", () => {
 test("粘贴几张：设了宽度写进链接；并排开着时两张以上排成一行，超过 4 张排成拼图", () => {
   assert.deepEqual(pastedLines(["![[a.png]]"], { width: 0, row: true }), ["![[a.png]]"]);
   assert.deepEqual(pastedLines(["![[a.png]]", "![](b%20c.png)"], { width: 300, row: false }), ["![[a.png|300]]", "![|300](b%20c.png)"]);
+  // 每张各自的宽度：比设置窄的图给 0，不写宽度（#14）
+  assert.deepEqual(pastedLines(["![[a.png]]", "![[b.png]]"], { width: [0, 800], row: false }), ["![[a.png]]", "![[b.png|800]]"]);
   assert.deepEqual(pastedLines(["![[a.png]]", "![[b.png]]"], { width: 0, row: true }), ["![[a.png]]", "![[b.png]]", '<!-- gogoga-image: {"row":2} -->']);
   const five = pastedLines(["1", "2", "3", "4", "5"].map((n) => `![[${n}.png]]`), { width: 0, row: true });
   assert.deepEqual(five, ["![[1.png]]", "![[2.png]]", "![[3.png]]", "![[4.png]]", "![[5.png]]", '<!-- gogoga-image: {"row":5,"rows":[3,2]} -->']);

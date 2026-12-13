@@ -38,14 +38,16 @@ export function buildInsert(links: string[], o: InsertOpts): string[] {
 }
 
 /**
- * 粘贴、拖入的几张图写成哪几行：设了显示宽度就写进链接（|宽度）；
+ * 粘贴、拖入的几张图写成哪几行：设了显示宽度就写进链接（|宽度；给数组就是每张各自的，0 = 这张不写）；
  * row 时两张以上并排（同 buildInsert，一行最多 4 张），否则每张一行。
  */
-export function pastedLines(links: string[], o: { width: number; row: boolean }): string[] {
-  const sized = o.width > 0 ? links.map((l) => {
+export function pastedLines(links: string[], o: { width: number | number[]; row: boolean }): string[] {
+  const sized = links.map((l, i) => {
+    const width = Array.isArray(o.width) ? (o.width[i] ?? 0) : o.width;
+    if (width <= 0) return l;
     const img = parseImgLine(l);
-    return img ? renderImg({ ...img, width: o.width, height: undefined }) : l;
-  }) : links;
+    return img ? renderImg({ ...img, width, height: undefined }) : l;
+  });
   return o.row && sized.length >= 2 ? buildInsert(sized, {}) : sized;
 }
 
@@ -113,7 +115,7 @@ const ONLY_PREFIX = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#
  * 光标停在只有列表记号的一行（「- 」后面，#12）：图片直接接在记号后面，不另起一行。
  * 几张时第一张接在这一项，其余各起一项（序号接着编）。不是这种情况返回 null
  */
-export function listPasted(before: string, after: string, links: string[], width: number): string | null {
+export function listPasted(before: string, after: string, links: string[], width: number | number[]): string | null {
   if (!ONLY_PREFIX.test(before) || after.trim() || !links.length) return null;
   const sized = pastedLines(links, { width, row: false });
   let prefix = before;

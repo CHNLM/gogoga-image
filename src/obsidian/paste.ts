@@ -13,7 +13,7 @@ import type { ConvertOpts } from "../core/convert";
 import { decodeDataUrl, findRemote, localAlias, nameFromUrl, type RemoteImg, sniffExt } from "../core/remote";
 import { t } from "../i18n";
 import { convert } from "./convert";
-import { ensureFolder, folderOf, sameBytes, toBuffer } from "./files";
+import { ensureFolder, folderOf, loadImage, sameBytes, toBuffer } from "./files";
 import { fmtSize } from "./cleanup";
 import { recordOrigin } from "./origins";
 
@@ -169,9 +169,21 @@ export function handleFiles(o: PasteOpts, evt: ClipboardEvent | DragEvent, dt: D
   return true;
 }
 
+/** 这张图写多宽：比设置的显示宽度还窄的不写，按原尺寸显示，不放大变糊（#14）。SVG 放大不糊，照写 */
+async function showWidth(app: App, file: TFile, width: number): Promise<number> {
+  if (width <= 0 || file.extension.toLowerCase() === "svg") return width;
+  try {
+    const w = (await loadImage(app, file)).naturalWidth;
+    return w > 0 && w < width ? 0 : width;
+  } catch {
+    return width;
+  }
+}
+
 async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile, paste = false): Promise<void> {
   const { app } = o;
   const links: string[] = [];
+  const widths: number[] = [];
   const date = new Date();
   const shrunk = newShrunk();
   const input = await inputFor(o, note, date, files[0].name.replace(/\.[^.]+$/, ""), files.length);
@@ -179,6 +191,7 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
     try {
       const file = await saveImage(o, new Uint8Array(await f.arrayBuffer()), extOf(f)!, f.name.replace(/\.[^.]+$/, ""), note, date, shrunk, input);
       links.push("!" + app.fileManager.generateMarkdownLink(file, note.path));
+      widths.push(await showWidth(app, file, o.width?.() ?? 0));
     } catch (err) {
       console.error("[gogoga-image] paste failed", err);
       new Notice(t.pasteFailed + String((err as Error)?.message ?? err));
@@ -216,12 +229,12 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
   const before = editor.getLine(from.line).slice(0, from.ch);
   const after = editor.getLine(to.line).slice(to.ch);
   // 光标在「- 」后面（这一项还没写字）：图片接在记号后面成列表图，不另起一行（#12）
-  const inList = listPasted(before, after, links, o.width?.() ?? 0);
+  const inList = listPasted(before, after, links, widths);
   if (inList !== null) {
     editor.replaceSelection(inList);
     return;
   }
-  const lines = pastedLines(links, { width: o.width?.() ?? 0, row: o.row?.() ?? false });
+  const lines = pastedLines(links, { width: widths, row: o.row?.() ?? false });
   const text = (before.trim() ? "\n" : "") + lines.join("\n") + (after.trim() ? "\n" : "");
   editor.replaceSelection(text);
   remember(editor, from.line + (before.trim() ? 1 : 0) + lines.length - 1);

@@ -61,6 +61,8 @@ export class AnnotateModal extends Modal {
   private canvas!: HTMLCanvasElement;
   private wrap!: HTMLElement;
   private textBox: HTMLTextAreaElement | null = null;
+  /** 文字框外面一圈：按住它拖，挪正在写的文字框 */
+  private textFrame: HTMLElement | null = null;
   private toolBtns = new Map<Tool, HTMLElement>();
   private colorBtns = new Map<string, HTMLElement>();
   private customBtn!: HTMLElement;
@@ -140,6 +142,7 @@ export class AnnotateModal extends Modal {
     this.canvas = this.wrap.createEl("canvas", { cls: "ggi-ed-canvas ggi-an-canvas" });
     this.canvas.addEventListener("pointerdown", (e) => this.onDown(e));
     this.canvas.addEventListener("dblclick", (e) => this.onDbl(e));
+    this.canvas.addEventListener("pointermove", (e) => this.hover(e));
     // 触控板双指捏合（带 ctrl 的滚轮）、⌘ / Ctrl + 滚轮：放大缩小；放大后普通滚轮挪画面
     stage.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
 
@@ -159,6 +162,11 @@ export class AnnotateModal extends Modal {
     }, true);
     window.addEventListener("resize", this.onResize);
     this.refreshBar();
+    // 焦点放在画布上：Obsidian 打开窗口后会聚焦第一个按钮，「选择」上多一个圈，像选中了它（#14）。它在 onOpen 之后才聚焦，晚一拍再挪
+    this.canvas.tabIndex = -1;
+    window.setTimeout(() => {
+      if (!this.textBox) this.canvas.focus({ preventScroll: true });
+    }, 0);
     void this.load();
   }
 
@@ -476,7 +484,10 @@ export class AnnotateModal extends Modal {
       c.removeEventListener("pointerup", up);
       c.removeEventListener("pointercancel", up);
       c.removeClass("is-grabbing");
+      if (this.gesture === g) this.gesture = null;
     };
+    const g = { cancel: up };
+    this.gesture = g;
     c.addEventListener("pointermove", move);
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", up);
@@ -567,6 +578,17 @@ export class AnnotateModal extends Modal {
     return { x: (e.clientX - r.left - this.ox) / this.scale, y: (e.clientY - r.top - this.oy) / this.scale };
   }
 
+  /** 鼠标停在能拖的标注上：指针换成「移动」 */
+  private hover(e: PointerEvent): void {
+    if (!this.base || e.buttons || e.pointerType === "touch") return;
+    let over = false;
+    if (this.tool === "select" || this.tool === "text") {
+      const hit = hitTest(this.shapes, this.toImg(e), 8 / this.scale, this.measure);
+      over = hit >= 0 && (this.tool === "select" || this.shapes[hit].t === "text");
+    }
+    this.canvas.toggleClass("is-over", over);
+  }
+
   private onDown(e: PointerEvent): void {
     if (!this.base) return;
     if (e.pointerType === "touch" && this.touchDown(e)) {
@@ -592,27 +614,36 @@ export class AnnotateModal extends Modal {
     c.setPointerCapture(e.pointerId);
     let move: (q: Pt) => void = () => undefined;
     let up: () => void = () => undefined;
-    if (this.tool === "select") {
-      const hit = hitTest(this.shapes, p, tol, this.measure);
+    const hit = this.tool === "select" || this.tool === "text" ? hitTest(this.shapes, p, tol, this.measure) : -1;
+    const onText = this.tool === "text" && hit >= 0 && this.shapes[hit].t === "text";
+    if (this.tool === "text" && !onText) {
+      this.newText(p);
+      return;
+    }
+    if (this.tool === "select" || onText) {
       this.sel = hit;
       this.refreshBar();
       this.render();
-      if (hit < 0) return;
+      if (hit < 0) {
+        // 放大后拖空白处：挪画面
+        if (!this.fitted) this.startPan(e);
+        return;
+      }
       const orig = this.shapes[hit];
-      let moved = false;
+      // 文字工具按在写好的文字上：拖是挪位置，点一下才是改字。挪过几像素才算拖，手抖一下还算点
+      let moved = !onText;
+      let dirty = false;
       move = (q) => {
+        if (!moved && Math.hypot(q.x - p.x, q.y - p.y) * this.scale < 4) return;
         moved = true;
+        dirty = true;
         this.shapes[hit] = translate(orig, q.x - p.x, q.y - p.y);
         this.render();
       };
       up = () => {
-        if (moved) this.push();
+        if (dirty) this.push();
+        else if (onText) this.editText(hit);
       };
-    } else if (this.tool === "text") {
-      const hit = hitTest(this.shapes, p, tol, this.measure);
-      if (hit >= 0 && this.shapes[hit].t === "text") this.editText(hit);
-      else this.newText(p);
-      return;
     } else if (this.tool === "rect" || this.tool === "mosaic") {
       const kind = this.tool;
       move = (q) => {
@@ -707,13 +738,18 @@ export class AnnotateModal extends Modal {
 
   private openTextBox(s: TextShape, idx: number): void {
     this.commitText();
-    const ta = this.wrap.createEl("textarea", { cls: "ggi-an-text", attr: { rows: "1", "data-idx": String(idx) } });
+    const ta = this.wrap.createEl("textarea", { cls: "ggi-an-text", attr: { rows: "1", cols: "1", "data-idx": String(idx) } });
     ta.value = s.s;
     ta.style.color = s.c;
     ta.dataset.x = String(s.x);
     ta.dataset.y = String(s.y);
     ta.dataset.fs = String(s.fs);
     this.textBox = ta;
+    const frame = this.wrap.createDiv({ cls: "ggi-an-text-frame" });
+    frame.addEventListener("pointerdown", (e) => this.dragTextBox(e));
+    // 不抢文字框的焦点（失焦就收起了）
+    frame.addEventListener("mousedown", (e) => e.preventDefault());
+    this.textFrame = frame;
     this.placeTextBox();
     const fit = (): void => {
       // 先量自然大小（量的时候宽高放开），再定下来
@@ -722,6 +758,7 @@ export class AnnotateModal extends Modal {
       const w = ta.scrollWidth;
       ta.removeClass("is-measuring");
       ta.setCssProps({ height: `${h}px`, width: `${Math.max(40, w + 8)}px` });
+      frame.setCssProps({ left: ta.style.left, top: ta.style.top, height: `${h}px`, width: `${Math.max(40, w + 8)}px` });
     };
     this.fitText = fit;
     ta.addEventListener("input", fit);
@@ -744,6 +781,31 @@ export class AnnotateModal extends Modal {
 
   private fitText: (() => void) | null = null;
 
+  /** 按住文字框外面一圈拖：挪正在写的文字框，写完落在新位置 */
+  private dragTextBox(e: PointerEvent): void {
+    const ta = this.textBox;
+    const frame = this.textFrame;
+    if (!ta || !frame || e.button !== 0) return;
+    e.stopPropagation();
+    const x0 = Number(ta.dataset.x);
+    const y0 = Number(ta.dataset.y);
+    frame.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent): void => {
+      if (ev.pointerId !== e.pointerId || this.textBox !== ta) return;
+      ta.dataset.x = String(x0 + (ev.clientX - e.clientX) / this.scale);
+      ta.dataset.y = String(y0 + (ev.clientY - e.clientY) / this.scale);
+      this.placeTextBox();
+    };
+    const up = (): void => {
+      frame.removeEventListener("pointermove", move);
+      frame.removeEventListener("pointerup", up);
+      frame.removeEventListener("pointercancel", up);
+    };
+    frame.addEventListener("pointermove", move);
+    frame.addEventListener("pointerup", up);
+    frame.addEventListener("pointercancel", up);
+  }
+
   /** 文字框跟着放大缩小、挪画面走 */
   private placeTextBox(): void {
     const ta = this.textBox;
@@ -763,13 +825,15 @@ export class AnnotateModal extends Modal {
     const idx = Number(ta.dataset.idx);
     const v = ta.value.replace(/\s+$/, "");
     ta.remove();
+    this.textFrame?.remove();
+    this.textFrame = null;
     if (!cancel) {
       if (idx >= 0) {
         const old = this.shapes[idx] as TextShape;
         if (!v) {
           this.shapes.splice(idx, 1);
           this.sel = -1;
-        } else this.shapes[idx] = { ...old, s: v };
+        } else this.shapes[idx] = { ...old, s: v, x: Number(ta.dataset.x), y: Number(ta.dataset.y) };
         this.push();
       } else if (v) {
         this.add({ t: "text", x: Number(ta.dataset.x), y: Number(ta.dataset.y), s: v, c: this.prefs.color, fs: Number(ta.dataset.fs) });

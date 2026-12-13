@@ -65,7 +65,8 @@ export function readingProcessor(host: ReadingHost) {
     // 块引用（![[笔记#^id]]）：Obsidian 只给被引用的那一段，注释不在里面 → 回原笔记找整块
     if (mine.length === 0) return blocks.some((b) => b.imgs.some((i) => i.bid)) ? embedBlocks(host, el, ctx) : undefined;
     const p = el.querySelector(":scope > p");
-    if (!p) return;
+    // 图片行紧跟在列表项后面（中间没空行）：Markdown 把它算进那个列表项，阅读视图里图在 <li> 里，不在段落里（B 站 全国學霸代表）
+    if (!p) return listBlocks(host, el, mine.filter((b) => b.start >= ls), ctx.sourcePath);
     // 段落里的图片（原生的嵌入 span、或 markdown 图片的 img），按出现顺序对应段落里的行
     const embeds = Array.from(p.querySelectorAll<HTMLElement>(":scope > .internal-embed, :scope > img"));
     const paraImgLines = lines.slice(ls, le + 1).map((t, k) => ({ k: ls + k, t })).filter(({ k }) => blocks.some((b) => k >= b.start && k < b.end));
@@ -90,11 +91,44 @@ export function readingProcessor(host: ReadingHost) {
   };
 }
 
-/** 这几张图从段落里摘出来（连同前后的换行），放进我们画的块，块放在段落后面 */
+/**
+ * 列表项里的图片块：每块按顺序在 <li> 里直接挂着的图里找一张不差对上的（同一个列表项里、各自独占一行），
+ * 换成我们画的块，放在这个列表项最后。对不上的不动（宁可不排，不能排错）
+ */
+function listBlocks(host: ReadingHost, el: HTMLElement, blocks: Block[], sourcePath: string): void {
+  const cands = Array.from(el.querySelectorAll<HTMLElement>("li > .internal-embed, li > img")).filter(aloneInLine);
+  let j = 0;
+  for (const b of blocks) {
+    if (b.list) continue;
+    let k = j;
+    while (k < cands.length && !sameImage(host.app, cands[k], b.imgs[0], sourcePath)) k++;
+    const nodes = cands.slice(k, k + b.imgs.length);
+    if (nodes.length !== b.imgs.length || !nodes.every((n, i) => n.parentElement === nodes[0].parentElement && sameImage(host.app, n, b.imgs[i], sourcePath))) continue;
+    replaceIn(nodes[0].parentElement!, b, nodes, host.app, sourcePath);
+    j = k + b.imgs.length;
+  }
+}
+
+/** 这几张图从段落里摘出来（连同前后的换行），放进我们画的块，块放在段落后面（列表项里的放在列表项最后） */
 function replaceIn(p: Element, b: Block, nodes: (HTMLElement | undefined)[], app: App, sourcePath: string): HTMLElement {
+  // 列表项里的：块放在第一张图原来的位置（后面可能还有子列表）
+  const mark = p.instanceOf(HTMLLIElement) && nodes[0] ? p.ownerDocument.createComment("") : null;
+  if (mark) nodes[0]!.before(mark);
   detach(nodes);
   const box = createDiv();
   renderBlock(box, b, { app, sourcePath, reuse: nodes });
+  if (mark) {
+    // 前面那行字后面留下的换行去掉，块自己就另起一行
+    let prev = mark.previousSibling;
+    while (prev && (prev.nodeType === Node.TEXT_NODE ? !prev.textContent?.trim() : (prev as Element).instanceOf?.(HTMLBRElement))) {
+      const x = prev.previousSibling;
+      prev.remove();
+      prev = x;
+    }
+    box.addClass("ggi-placed");
+    mark.replaceWith(box);
+    return box;
+  }
   // 同一段落里有好几块时按顺序排在后面
   let at: Element = p;
   while (at.nextElementSibling?.hasClass("ggi-placed")) at = at.nextElementSibling;
@@ -136,7 +170,8 @@ function aloneInLine(n: HTMLElement): boolean {
   const side = (dir: "previousSibling" | "nextSibling"): boolean => {
     let s = n[dir];
     while (s && ((s.nodeType === Node.TEXT_NODE && !s.textContent?.trim()) || (s as Element).matches?.(".internal-embed, img"))) s = s[dir];
-    return !s || (s as Element).instanceOf?.(HTMLBRElement) === true;
+    // 列表项里图后面紧跟子列表：子列表另起一行，也算边界
+    return !s || (s as Element).instanceOf?.(HTMLBRElement) === true || (s as Element).matches?.("ul, ol") === true;
   };
   return side("previousSibling") && side("nextSibling");
 }

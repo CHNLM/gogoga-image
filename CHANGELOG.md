@@ -4,6 +4,9 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- Images placed side by side on the line right below a list item (with no empty line in between) were split apart in reading view (Bilibili feedback). Markdown counts such a line as part of the list item; reading view now lays them out side by side inside that item, as in Live Preview.
+
 ## [0.26.0] - 2026-12-13
 
 ### Added

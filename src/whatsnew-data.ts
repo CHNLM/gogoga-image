@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.29.1",
+  "date": "2026-12-13",
+  "zh": "### 修复\n- 和 Outliner 插件一起用时，列表里的图片、列表上面的图片点了选不中（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。\n- 标注窗口里写完文字、再按 Esc 取消选中时，「选择」按钮上又多一个圈（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。",
+  "en": "### Fixed\n- With the Outliner plugin on, images inside a list or right above one could not be selected ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)).\n- In the annotation window, the \"Select\" button got an extra ring again when pressing Esc after writing a text ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14))."
+ },
+ {
   "version": "0.29.0",
   "date": "2026-12-13",
   "zh": "### 新增\n- 标注过的图右键多了「恢复成原图」（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：确认后，用到它的链接都改回标注前的原图，带标注的那张移进回收站。工具条「更多」和阅读视图的右键菜单里也有。原来要打开标注窗口把标注全删掉再保存。\n- 标注能多选了（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：用「选择」工具按住 Shift 点选几个，或按 ⌘A / Ctrl+A 全选，一起挪动、改颜色、改粗细、删除，撤销算一步。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-12",
   "zh": "### 修复\n- 批量处理、图片库改名、挪文件夹后，引用块里 `>` 后面直接跟 Tab 的那行图片链接没跟着改，笔记里显示「找不到」。这种写法实时预览照样显示成图片，Obsidian 的链接索引里却没有它；现在改链接时也按笔记原文找，代码块里的不动。批量处理「当前笔记」范围也会算上这类图片。",
   "en": "### Fixed\n- Batch processing, and renaming or moving in the image library, missed image links on callout lines where `>` is followed directly by a tab, leaving \"could not be found\" in the note. Live Preview shows such lines as images, but Obsidian's link index skips them; links are now also found in the note text (code blocks are left alone). Batch processing's \"Current note\" scope counts these images too."
- },
- {
-  "version": "0.22.0",
-  "date": "2026-12-12",
-  "zh": "### 新增\n- 图片库可以管理其他附件：顶部下拉选「其他附件」，列出 PDF、音视频、Word / Excel / PPT、压缩包等，能筛出没被引用的、单个或批量改名、移到别的文件夹（笔记、白板里的链接跟着改）、移到回收站。格子里显示文件类型图标，双击打开。判断有没有被引用的规则和图片一样：白板里用到的、笔记原文里提到文件名的都算有用。\n- 图片右键菜单加「反色（黑底变白底）」：黑底变白底、白字变黑字，适合在墨水屏上看黑底截图。和旋转一样直接改原图，改前留备份，能用「恢复编辑前的版本」找回；透明的地方不动。实时预览、阅读视图和脑图里的「编辑图片」都有。",
-  "en": "### Added\n- The image library can manage other attachments too: pick \"Other attachments\" in the top dropdown to list PDFs, audio and video, Word / Excel / PowerPoint files, archives and so on. Find the unused ones, rename one or many, move them to another folder (links in notes and canvases follow) or move them to the trash. Tiles show a file-type icon; double-click to open. A file counts as used by the same rules as images: canvases and notes that mention the file name keep it.\n- \"Invert colors (black background to white)\" in the image menu: black backgrounds turn white and white text turns black, handy for reading dark screenshots on e-ink screens. Like rotating, it edits the original file and keeps a backup you can get back with \"Restore version before editing\"; transparent areas stay transparent. Available in Live Preview, Reading view and the mind map's Edit image menu."
  }
 ];

@@ -179,7 +179,9 @@ export class AnnotateModal extends Modal {
   }
 
   /** Esc：先收起文字框、再取消选中，都没有才关窗 */
-  onEscapeKey(): void {
+  onEscapeKey(e?: KeyboardEvent): void {
+    // 说明已经处理了：不然 Obsidian 接着把焦点挪到窗口里第一个按钮，「选择」上多一个圈（#14）
+    e?.preventDefault();
     if (this.palette) {
       this.closePalette();
       return;
@@ -851,6 +853,8 @@ export class AnnotateModal extends Modal {
     this.fitText = null;
     const idx = Number(ta.dataset.idx);
     const v = ta.value.replace(/\s+$/, "");
+    // 先把焦点挪到画布再删文字框：不然焦点没处去，Obsidian 会放回窗口里第一个按钮，「选择」上又多一个圈（#14）
+    if (ta.ownerDocument.activeElement === ta) this.canvas.focus({ preventScroll: true });
     ta.remove();
     this.textFrame?.remove();
     this.textFrame = null;

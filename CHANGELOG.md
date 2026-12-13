@@ -4,6 +4,10 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- With the Outliner plugin on, images inside a list or right above one could not be selected ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)).
+- In the annotation window, the "Select" button got an extra ring again when pressing Esc after writing a text ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)).
+
 ## [0.29.0] - 2026-12-13
 
 ### Added

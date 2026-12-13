@@ -4,6 +4,10 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+### 修复
+- 和 Outliner 插件一起用时，列表里的图片、列表上面的图片点了选不中（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。
+- 标注窗口里写完文字、再按 Esc 取消选中时，「选择」按钮上又多一个圈（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。
+
 ## [0.29.0] - 2026-12-13
 
 ### 新增

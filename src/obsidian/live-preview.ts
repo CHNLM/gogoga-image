@@ -87,6 +87,18 @@ export function park(doc: Text, p: { from: number; to: number }): number {
   return p.to;
 }
 
+/**
+ * 别的插件把停着的光标挪进了列表内容里：Outliner 默认不让光标停在「- 」前面，选中图片后光标停在列表行的行首，
+ * 它下一拍就挪到「- 」后面，我们以为用户移走了光标、取消了选中（#14）。用户自己点、按方向键带 select 标记，不算
+ */
+function nudged(tr: Transaction, at: number): boolean {
+  if (tr.docChanged || tr.isUserEvent("select") || tr.startState.selection.main.head !== at) return false;
+  const line = tr.state.doc.lineAt(at);
+  const head = tr.state.selection.main.head;
+  const lead = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/.exec(line.text)?.[0].length ?? 0;
+  return at === line.from && head > at && head <= line.from + lead;
+}
+
 export function blockAt(blocks: BlockPos[], pos: number): BlockPos | undefined {
   return blocks.find((b) => pos >= b.from && pos <= b.to);
 }
@@ -244,7 +256,7 @@ export function livePreviewImages(host: WidgetHost, blocksField: BlocksField): E
         // 光标还停在选中时放的位置（点击后编辑器同步一次选区、获得焦点）：选中不变
         const p = tr.state.field(blocksField).find((x) => x.from === sel.from);
         const m = tr.state.selection;
-        if (!(p && m.ranges.length === 1 && m.main.empty && m.main.head === park(tr.state.doc, p))) return null;
+        if (!(p && m.ranges.length === 1 && m.main.empty && (m.main.head === park(tr.state.doc, p) || nudged(tr, park(tr.state.doc, p))))) return null;
       }
       return sel;
     },

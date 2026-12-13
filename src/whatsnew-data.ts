@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.27.0",
+  "date": "2026-12-13",
+  "zh": "### 新增\n- 手机、平板上选中图片后，工具条最前面多了一个拖动手柄，手指按住它拖，和电脑上拖图片一样：拖到另一张图左边或右边就并排，拖到两段文字之间就挪过去（用户反馈）。原来手机上在图片上划动只会滚动页面，没法拖去并排。",
+  "en": "### Added\n- On phones and tablets, a selected image's toolbar now starts with a drag grip. Press and drag it just like dragging an image on desktop: drop beside another image to put them side by side, or between paragraphs to move it (user feedback). Before, swiping over an image only scrolled the page, so images couldn't be arranged side by side."
+ },
+ {
   "version": "0.26.1",
   "date": "2026-12-13",
   "zh": "### 修复\n- 图片行紧跟在列表项下面（中间没空一行）时，编辑视图里并排的图片，在阅读视图里被拆开、上下错位（B 站用户反馈）。Markdown 会把这样的图片算进上面那个列表项，现在阅读视图也照样并排，排在那个列表项里。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 改进\n- 标注全删了就改回原图（#10）：在标注窗口里把标注都删掉再保存，笔记里的链接改回原图，带标注的那份副本移进回收站，不再留一张和原图一样的副本。\n- 题注和链接里的文字合成一份（#11）：开着「用链接里的文字当题注」时，点图片上的「题注」改的就是链接里的那段文字（`![[图.png|这段]]`），不再另存一份题注，两边不会各写各的。\n\n### 修复\n- 在列表的「- 」后面粘贴图片，图片会另起一行、列表项空着（#12）。现在图片直接接在记号后面，成为这一项的列表图；一次粘几张时，其余各起一项（有序列表序号接着编）。",
   "en": "### Improved\n- Removing every annotation restores the original (#10): delete all annotations in the annotation window and save, and the note links back to the original image while the annotated copy goes to the trash — no more identical leftover copy.\n- One caption instead of two (#11): with \"Use alt text as caption\" on, the Caption button now edits the text in the link itself (`![[pic.png|this]]`) instead of storing a separate caption, so the two can no longer disagree.\n\n### Fixed\n- Pasting an image right after a list marker (\"- \") put the image on the next line and left the item empty (#12). The image now goes on that list item; when pasting several, each of the others gets its own item (numbered lists keep counting)."
- },
- {
-  "version": "0.20.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 压缩后提示省了多少（#8）：粘贴、拖入的图片转了格式或缩小后，右上角提示前后大小，比如「图片已压缩：1.2 MB → 180 KB（省 85%）」，几秒后自动消失。一次几张合成一条；没压缩、没变小时不提示。设置里的「压缩后提示省了多少」可以关，默认开。\n- 文件名里填一段自己的文字（#9）：文件名模板里写 `{输入}`（英文 `{prompt}`），粘贴、拖入后先弹框让你填，框里能看到会起成的文件名，例如 `{YYYY-MM-DD HH_mm }{输入}` 存成「2026-12-11 15_30 海边日落.png」。一次几张只问一次；按 Esc、点「跳过」或者不填，这一段连同多出来的分隔符一起去掉。\n\n### 修复\n- 日期格式写在花括号里的空格被吃掉：`{YYYY-MM-DD HH_mm }` 结尾的空格现在会保留。",
-  "en": "### Added\n- See how much was saved (#8): after a pasted or dropped image is converted or downsized, a notice shows its size before and after, e.g. \"Image compressed: 1.2 MB → 180 KB (85% smaller)\", and goes away after a few seconds. Several images at once share one notice; nothing is shown when nothing got smaller. Turn it off with \"Show how much was saved\" in settings (on by default).\n- Type part of the file name yourself (#9): put `{prompt}` in the file name template and you're asked for some text when you paste or drop, with a preview of the resulting name. For example `{YYYY-MM-DD HH_mm }{prompt}` saves \"2026-12-11 15_30 sunset.png\". Several images at once are asked about once; press Esc, click Skip or leave it empty to drop that part along with the extra separator.\n\n### Fixed\n- Spaces inside a date format in braces were dropped: the trailing space in `{YYYY-MM-DD HH_mm }` is now kept."
  }
 ];

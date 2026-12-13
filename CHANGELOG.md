@@ -4,6 +4,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-13
+
 ### Added
 - On phones and tablets, a selected image's toolbar now starts with a drag grip. Press and drag it just like dragging an image on desktop: drop beside another image to put them side by side, or between paragraphs to move it (user feedback). Before, swiping over an image only scrolled the page, so images couldn't be arranged side by side.
 
@@ -305,7 +307,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Clean up unused images: review a list (thumbnail, path, size) first, then move the ones you tick to the trash per Obsidian's deletion setting. Images used in canvases, mentioned by file name in a note's text, or kept as the original of an annotated image are never listed.
 - Large image thumbnails: in Live Preview, large images far from the screen show a thumbnail and switch to the original as you scroll near; thumbnails live in the plugin's own cache folder, never in your notes or attachments.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...HEAD
+[0.27.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.1...0.27.0
 [0.26.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.0...0.26.1
 [0.26.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.25.0...0.26.0
 [0.25.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.24.0...0.25.0

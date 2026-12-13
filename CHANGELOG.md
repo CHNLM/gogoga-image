@@ -4,6 +4,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-13
+
 ### Added
 - Right-click an annotated image and choose "Revert to original" ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): after you confirm, every link to it goes back to the image before annotation, and the annotated copy moves to the trash. It is also in the toolbar's More menu and in reading view. Before, you had to delete every annotation and save.
 - Select several annotations ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): hold Shift and click with the Select tool, or press ⌘A / Ctrl+A for all, then move, recolor, resize or delete them together as one undo step.
@@ -322,7 +324,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Clean up unused images: review a list (thumbnail, path, size) first, then move the ones you tick to the trash per Obsidian's deletion setting. Images used in canvases, mentioned by file name in a note's text, or kept as the original of an annotated image are never listed.
 - Large image thumbnails: in Live Preview, large images far from the screen show a thumbnail and switch to the original as you scroll near; thumbnails live in the plugin's own cache folder, never in your notes or attachments.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.0...HEAD
+[0.29.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...0.29.0
 [0.28.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...0.28.0
 [0.27.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.1...0.27.0
 [0.26.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.0...0.26.1

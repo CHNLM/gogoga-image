@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.29.0",
+  "date": "2026-12-13",
+  "zh": "### 新增\n- 标注过的图右键多了「恢复成原图」（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：确认后，用到它的链接都改回标注前的原图，带标注的那张移进回收站。工具条「更多」和阅读视图的右键菜单里也有。原来要打开标注窗口把标注全删掉再保存。\n- 标注能多选了（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：用「选择」工具按住 Shift 点选几个，或按 ⌘A / Ctrl+A 全选，一起挪动、改颜色、改粗细、删除，撤销算一步。",
+  "en": "### Added\n- Right-click an annotated image and choose \"Revert to original\" ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): after you confirm, every link to it goes back to the image before annotation, and the annotated copy moves to the trash. It is also in the toolbar's More menu and in reading view. Before, you had to delete every annotation and save.\n- Select several annotations ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): hold Shift and click with the Select tool, or press ⌘A / Ctrl+A for all, then move, recolor, resize or delete them together as one undo step."
+ },
+ {
   "version": "0.28.0",
   "date": "2026-12-13",
   "zh": "### 改进\n- 标注里的文字更好挪了（B 站用户反馈）：用「文字」工具按住写好的文字就能直接拖，点一下才是改字；正在写的文字框，按住虚线框外面一圈也能拖。原来只有「选择」工具能挪。\n- 标注时放大后，用「选择」工具拖空白处就能挪画面，不用再按住空格。\n- 设了「粘贴后的显示宽度」时，比它窄的图按原尺寸显示，不再放大变糊（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。\n\n### 修复\n- 标注时鼠标移到正在写的文字框上会变成一块白色，挡住下面的图（B 站用户反馈）。现在底色一直透明，虚线框也贴着文字，不再宽出一截。\n- 打开标注窗口时「选择」按钮上多一个圈，看着像选中了它，其实用的是矩形（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-12",
   "zh": "### 新增\n- 图片库可以管理其他附件：顶部下拉选「其他附件」，列出 PDF、音视频、Word / Excel / PPT、压缩包等，能筛出没被引用的、单个或批量改名、移到别的文件夹（笔记、白板里的链接跟着改）、移到回收站。格子里显示文件类型图标，双击打开。判断有没有被引用的规则和图片一样：白板里用到的、笔记原文里提到文件名的都算有用。\n- 图片右键菜单加「反色（黑底变白底）」：黑底变白底、白字变黑字，适合在墨水屏上看黑底截图。和旋转一样直接改原图，改前留备份，能用「恢复编辑前的版本」找回；透明的地方不动。实时预览、阅读视图和脑图里的「编辑图片」都有。",
   "en": "### Added\n- The image library can manage other attachments too: pick \"Other attachments\" in the top dropdown to list PDFs, audio and video, Word / Excel / PowerPoint files, archives and so on. Find the unused ones, rename one or many, move them to another folder (links in notes and canvases follow) or move them to the trash. Tiles show a file-type icon; double-click to open. A file counts as used by the same rules as images: canvases and notes that mention the file name keep it.\n- \"Invert colors (black background to white)\" in the image menu: black backgrounds turn white and white text turns black, handy for reading dark screenshots on e-ink screens. Like rotating, it edits the original file and keeps a backup you can get back with \"Restore version before editing\"; transparent areas stay transparent. Available in Live Preview, Reading view and the mind map's Edit image menu."
- },
- {
-  "version": "0.21.1",
-  "date": "2026-12-12",
-  "zh": "### 修复\n- 同时装了 Media Extended 时，库外图片（file:/// 链接）上方不再多出一个「File URI is not pointing to a media file」的红框。Media Extended 会把所有 file:/// 链接都当成媒体处理；图片已经由本插件显示，这个红框就藏掉了，真正的视频、音频照常由它处理。",
-  "en": "### Fixed\n- With Media Extended installed, images outside the vault (file:/// links) no longer show a \"File URI is not pointing to a media file\" box above them. Media Extended treats every file:/// link as media; since this plugin already shows the image, that box is hidden. Real video and audio are still handled by Media Extended."
  }
 ];

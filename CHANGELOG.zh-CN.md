@@ -4,6 +4,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-13
+
 ### 新增
 - 题注能换行（B 站用户反馈）：编辑题注时按 Shift+Enter 换行，回车保存，图片下面按行显示。并排里每张图自己的题注也一样。开着「把替代文字当题注」时，带换行的题注存在排版注释里（链接里放不下换行），不带换行的照旧写进链接。
 
@@ -290,7 +292,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 - 清理未引用的图片：先列清单（缩略图、路径、大小），勾选后按 Obsidian 的删除设置移到回收站；白板里用到的、原文提到文件名的、标注图的原图都不会列出来。
 - 大图缩略图：实时预览里离屏幕远的大图先显示缩略图，滚到附近换原图；缩略图存在插件自己的缓存目录，不进笔记和附件夹。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.24.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.25.0...HEAD
+[0.25.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.24.0...0.25.0
 [0.24.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.23.0...0.24.0
 [0.23.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.22.1...0.23.0
 [0.22.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.22.0...0.22.1

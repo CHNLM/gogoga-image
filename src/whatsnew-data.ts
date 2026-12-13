@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.25.0",
+  "date": "2026-12-13",
+  "zh": "### 新增\n- 题注能换行（B 站用户反馈）：编辑题注时按 Shift+Enter 换行，回车保存，图片下面按行显示。并排里每张图自己的题注也一样。开着「把替代文字当题注」时，带换行的题注存在排版注释里（链接里放不下换行），不带换行的照旧写进链接。",
+  "en": "### Added\n- Captions can have line breaks (Bilibili feedback): press Shift+Enter while editing a caption for a new line, Enter to save, and the caption shows line by line under the image. Each image's own caption in a row works the same. With \"Use alt text as caption\" on, a caption with line breaks is kept in the layout comment (a link can't hold a line break); one without stays in the link as before."
+ },
+ {
   "version": "0.24.0",
   "date": "2026-12-12",
   "zh": "### 新增\n- 笔记改名或挪到别的文件夹时，附件跟着走（B 站用户反馈，想用它替代 Attachment Management）：按命名模板起的图片名换成新笔记名，保存位置跟笔记有关的（`./assets/{笔记名}` 这类，或 Obsidian 的附件位置是「当前文件所在文件夹」下的）挪到新位置，笔记里的链接跟着改，挪空的旧文件夹删掉，改完提示一次。只动只被这篇笔记引用的附件：手动起的名字不改名，别的笔记、白板也在用的不动。关掉「粘贴、拖入图片时按模板命名」就不管，交给别的附件插件。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 新增\n- 更新提示：插件更新后，右下角提示一下更新到了哪个版本，带「查看更新内容」按钮，点了才打开，不打断手上的事；命令面板里的「查看更新内容」随时能看，设置里能关。",
   "en": "### Added\n- What's new: after the plugin updates, a notice in the bottom right says which version it is now, with a button to see what changed. It won't interrupt you. Run \"Show what's new\" from the command palette at any time, or turn the notice off in settings."
- },
- {
-  "version": "0.17.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 图片默认居中（B 站反馈）：在插件设置里打开「图片默认居中」，单独一行、没设过对齐的图片就会居中，编辑和阅读视图都生效，粘贴进来的图片直接居中。点过左对齐、右对齐的图片不变，列表和引用里的图片也不动。工具条、改大小的手柄、「从库里插入图片」和「统一图片大小和对齐」都会把居中当成默认。不用装 gogoga 主题；已经在用主题「图片居中」的，两个开关开一个就行。笔记内容不会改，关掉就恢复靠左。",
-  "en": "### Added\n- Center images by default (Bilibili feedback): turn on **Center images by default** in the plugin settings, and images on their own line that you haven't aligned are centered, in both editing and reading views. Pasted images are centered right away. Images you set to left or right keep their alignment, and images in lists and quotes stay where they are. The toolbar, the resize handles, Insert image from library and Make image sizes and alignment uniform all treat centered as the default. You don't need the gogoga theme for this; if you use the theme's **Center images** option, either one is enough. Your notes don't change: turn it off and images are left-aligned again."
  }
 ];

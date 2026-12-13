@@ -22,6 +22,10 @@
 /* 点题注直接改 */
 .ggi-lp .ggi-cap { cursor: text; }
 .ggi-cap-italic .ggi-cap, .ggi-cap-italic .ggi-block .ggi-cap-input { font-style: italic; }
+/* 设置「题注字号」：默认（比正文小一号）是上面的字号；编辑框跟着一样大 */
+.ggi-cap-normal .ggi-cap, .ggi-cap-normal .ggi-block .ggi-cap-input { font-size: 1em; }
+.ggi-cap-large .ggi-cap, .ggi-cap-large .ggi-block .ggi-cap-input { font-size: 1.125em; }
+.ggi-cap-xlarge .ggi-cap, .ggi-cap-xlarge .ggi-block .ggi-cap-input { font-size: 1.25em; }
 .ggi-block .ggi-cap-input { display: block; box-sizing: border-box; width: 0; min-width: 100%; margin-top: 0.35em; text-align: center; font-size: var(--font-smaller, 0.875em); line-height: 1.45; resize: none; overflow: hidden; }
 
 /* ---------- 并排：等高排满，宽高比靠变量 ---------- */

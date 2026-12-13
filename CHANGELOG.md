@@ -4,6 +4,9 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- A "Caption size" setting (Bilibili feedback): captions under images can be a size smaller than body text (the default), the same size, or one or two sizes larger, in Live Preview, Reading view and PDF export.
+
 ## [0.25.0] - 2026-12-13
 
 ### Added

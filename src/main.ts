@@ -30,12 +30,17 @@ import { EDITABLE } from "./obsidian/files";
 import { WidgetHost } from "./obsidian/widget";
 import { editHistory, renameEdits } from "./obsidian/edit-history";
 
+type CaptionSize = "small" | "normal" | "large" | "xlarge";
+const CAPTION_SIZES: CaptionSize[] = ["small", "normal", "large", "xlarge"];
+
 interface Settings {
   live: boolean;
   reading: boolean;
   captionAlt: boolean;
   /** 题注用斜体 */
   captionItalic: boolean;
+  /** 题注字号：small 比正文小一号（默认）、normal 和正文一样、large、xlarge */
+  captionSize: CaptionSize;
   /** 没设对齐的图片默认居中（不装 gogoga 主题也能用；主题的「图片居中」开着也算） */
   centerDefault: boolean;
   paste: boolean;
@@ -73,6 +78,7 @@ const DEFAULTS: Settings = {
   reading: true,
   captionAlt: false,
   captionItalic: false,
+  captionSize: "small",
   centerDefault: false,
   paste: true,
   template: DEFAULT_TEMPLATE,
@@ -330,7 +336,7 @@ export default class GogogaImage extends Plugin {
   }
 
   onunload(): void {
-    for (const d of this.docs()) d.body.removeClass("ggi-cap-italic", "ggi-center-default");
+    for (const d of this.docs()) d.body.removeClass("ggi-cap-italic", "ggi-center-default", ...CAPTION_SIZES.map((z) => `ggi-cap-${z}`));
     this.conflictNotice?.hide();
     stopThumbs();
     stopBackups();
@@ -441,6 +447,8 @@ export default class GogogaImage extends Plugin {
     const docs = doc ? [doc] : this.docs();
     for (const d of docs) {
       d.body.toggleClass("ggi-cap-italic", this.settings.captionItalic);
+      // 题注字号（B 站用户反馈）：默认那档不挂类，样式表里的默认字号照旧
+      for (const z of CAPTION_SIZES) d.body.toggleClass(`ggi-cap-${z}`, z !== "small" && this.settings.captionSize === z);
       d.body.toggleClass("ggi-center-default", this.settings.centerDefault);
     }
   }
@@ -532,6 +540,18 @@ class ImageSettingTab extends PluginSettingTab {
     toggle(t.settingsCaptionAlt, t.settingsCaptionAltDesc, "captionAlt");
     toggle(t.settingsCenterDefault, t.settingsCenterDefaultDesc, "centerDefault");
     toggle(t.settingsCaptionItalic, t.settingsCaptionItalicDesc, "captionItalic");
+    new Setting(el)
+      .setName(t.settingsCaptionSize)
+      .setDesc(t.settingsCaptionSizeDesc)
+      .addDropdown((d) =>
+        d
+          .addOptions({ small: t.captionSizeSmall, normal: t.captionSizeNormal, large: t.captionSizeLarge, xlarge: t.captionSizeXlarge })
+          .setValue(s.captionSize)
+          .onChange(async (v) => {
+            s.captionSize = CAPTION_SIZES.includes(v as CaptionSize) ? (v as CaptionSize) : "small";
+            await this.plugin.saveSettings();
+          }),
+      );
 
     new Setting(el).setName(t.headPaste).setHeading();
     toggle(t.settingsPaste, t.settingsPasteDesc, "paste");

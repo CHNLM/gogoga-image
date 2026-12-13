@@ -4,6 +4,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-13
+
 ### Improved
 - Text annotations are easier to move (user feedback): with the Text tool, press and drag finished text to move it, or click it to edit. While typing, drag the area just outside the dashed box. Before, only the Select tool could move text.
 - When zoomed in while annotating, drag an empty area with the Select tool to move around, without holding Space.
@@ -316,7 +318,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Clean up unused images: review a list (thumbnail, path, size) first, then move the ones you tick to the trash per Obsidian's deletion setting. Images used in canvases, mentioned by file name in a note's text, or kept as the original of an annotated image are never listed.
 - Large image thumbnails: in Live Preview, large images far from the screen show a thumbnail and switch to the original as you scroll near; thumbnails live in the plugin's own cache folder, never in your notes or attachments.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...HEAD
+[0.28.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...0.28.0
 [0.27.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.1...0.27.0
 [0.26.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.0...0.26.1
 [0.26.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.25.0...0.26.0

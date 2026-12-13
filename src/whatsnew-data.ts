@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.26.0",
+  "date": "2026-12-13",
+  "zh": "### 新增\n- 设置「题注字号」（B 站用户反馈）：图片下面的题注可以比正文小一号（默认）、和正文一样，或大一号、大两号，实时预览、阅读视图、导出 PDF 都跟着变。",
+  "en": "### Added\n- A \"Caption size\" setting (Bilibili feedback): captions under images can be a size smaller than body text (the default), the same size, or one or two sizes larger, in Live Preview, Reading view and PDF export."
+ },
+ {
   "version": "0.25.0",
   "date": "2026-12-13",
   "zh": "### 新增\n- 题注能换行（B 站用户反馈）：编辑题注时按 Shift+Enter 换行，回车保存，图片下面按行显示。并排里每张图自己的题注也一样。开着「把替代文字当题注」时，带换行的题注存在排版注释里（链接里放不下换行），不带换行的照旧写进链接。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 新增\n- 文件名模板可以自定义日期时间格式（用户反馈）：`{日期:YYYYMMDDHHmmss}`，写法同 moment（`YYYY` `MM` `DD` `HH` `mm` `ss` `SSS` 等，`[文字]` 原样输出），例如 `image-{日期:YYYYMMDDHHmmssSS}` 存成 `image-2026121115304512`。从 Image auto upload 等插件搬来的 `image-{YYYYMMDDHHmmssSS}` 直接能用。保存位置模板也能用，例如 `assets/{日期:YYYY-MM}`；批量改名认得出这样起的名字。原来的 `{日期}` `{时间}` 不变。",
   "en": "### Added\n- Your own date and time format in the file name template (user feedback): `{date:YYYYMMDDHHmmss}`, written as in moment (`YYYY` `MM` `DD` `HH` `mm` `ss` `SSS` and so on, `[text]` kept as is). For example `image-{date:YYYYMMDDHHmmssSS}` saves `image-2026121115304512`. A template like `image-{YYYYMMDDHHmmssSS}` copied from Image auto upload and similar plugins works as is. It works in the folder template too, e.g. `assets/{date:YYYY-MM}`, and batch rename recognizes these names. `{date}` and `{time}` are unchanged."
- },
- {
-  "version": "0.18.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 更新提示：插件更新后，右下角提示一下更新到了哪个版本，带「查看更新内容」按钮，点了才打开，不打断手上的事；命令面板里的「查看更新内容」随时能看，设置里能关。",
-  "en": "### Added\n- What's new: after the plugin updates, a notice in the bottom right says which version it is now, with a button to see what changed. It won't interrupt you. Run \"Show what's new\" from the command palette at any time, or turn the notice off in settings."
  }
 ];

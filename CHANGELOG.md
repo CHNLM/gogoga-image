@@ -4,6 +4,9 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Captions can have line breaks (Bilibili feedback): press Shift+Enter while editing a caption for a new line, Enter to save, and the caption shows line by line under the image. Each image's own caption in a row works the same. With "Use alt text as caption" on, a caption with line breaks is kept in the layout comment (a link can't hold a line break); one without stays in the link as before.
+
 ## [0.24.0] - 2026-12-12
 
 ### Added

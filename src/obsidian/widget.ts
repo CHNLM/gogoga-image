@@ -1162,7 +1162,7 @@ export class WidgetHost {
 
   lastSource: HTMLTextAreaElement | null = null;
 
-  /** 在题注的位置放一个输入框：回车保存，Esc 取消，点别处也保存。cell 给了是并排里第几张图自己的题注 */
+  /** 在题注的位置放一个输入框：回车保存，Shift+Enter 换行，Esc 取消，点别处也保存。cell 给了是并排里第几张图自己的题注 */
   editCaption(view: EditorView, root: HTMLElement, p: BlockPos, cell?: number): void {
     const fig = root.querySelector<HTMLElement>(".ggi-figure");
     if (!fig || fig.querySelector(".ggi-cap-input")) return;
@@ -1171,7 +1171,13 @@ export class WidgetHost {
     const caps = own ? (p.block.meta.caps?.length === n ? [...p.block.meta.caps] : p.block.imgs.map(() => "")) : [];
     const cap = own ? fig.querySelector<HTMLElement>(`:scope > .ggi-caps > .ggi-cap[data-i="${cell}"]`) : fig.querySelector<HTMLElement>(":scope > .ggi-cap");
     cap?.addClass("is-hidden");
-    const input = fig.createEl("input", { cls: "ggi-cap-input", attr: { type: "text", placeholder: own ? t.captionCellPlaceholder(cell + 1) : t.captionPlaceholder } });
+    // 多行框（B 站用户反馈：题注要能换行）：Shift+Enter 换行，高度跟着行数长
+    const input = fig.createEl("textarea", { cls: "ggi-cap-input", attr: { rows: "1", placeholder: own ? t.captionCellPlaceholder(cell + 1) : t.captionPlaceholder } });
+    const fit = (): void => {
+      input.style.removeProperty("height");
+      input.setCssProps({ height: `${input.scrollHeight}px` });
+    };
+    input.addEventListener("input", fit);
     // 并排时每张的题注框放在题注那一行里、对着那张图
     if (own && cap) {
       cap.after(input);
@@ -1187,15 +1193,17 @@ export class WidgetHost {
     const altMode = !own && n === 1 && isCaptionAlt();
     const old = own ? caps[cell] : (p.block.meta.cap ?? (altMode ? img0.alt : ""));
     input.value = old;
+    fit();
     let done = false;
     const finish = (save: boolean): void => {
       if (done) return;
       done = true;
-      const v = input.value.trim();
+      const v = captionText(input.value);
       input.remove();
       cap?.removeClass("is-hidden");
       if (save && v !== old.trim()) {
-        const alt = altMode ? altCaption(v) : null;
+        // 链接里的替代文字放不下换行：有换行的题注存进注释（显示以注释为准）
+        const alt = altMode && !v.includes("\n") ? altCaption(v) : null;
         if (own) {
           caps[cell] = v;
           this.setMeta(view, p, { caps: caps.some((c) => c.trim()) ? caps : undefined });
@@ -1207,7 +1215,7 @@ export class WidgetHost {
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.isComposing) return;
-      if (e.key === "Enter") {
+      if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         finish(true);
       } else if (e.key === "Escape") {
@@ -1382,4 +1390,14 @@ function linkPath(img: { kind: string; target: string }): string {
 /** 点的是图片块里图片框外面的空白（单图左右两边、并排整块的外边） */
 function isBlank(el: HTMLElement): boolean {
   return !!el.closest(".ggi-lp") && !el.closest(".ggi-figure, .ggi-insert, .ggi-toolbar, .ggi-handle, .ggi-gap, .ggi-src, .ggi-cap-input");
+}
+
+/** 题注框里的文字：每行去掉首尾空白，开头结尾的空行去掉，中间的空行留一行 */
+export function captionText(s: string): string {
+  return s
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }

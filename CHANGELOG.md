@@ -4,6 +4,10 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Right-click an annotated image and choose "Revert to original" ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): after you confirm, every link to it goes back to the image before annotation, and the annotated copy moves to the trash. It is also in the toolbar's More menu and in reading view. Before, you had to delete every annotation and save.
+- Select several annotations ([#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)): hold Shift and click with the Select tool, or press ⌘A / Ctrl+A for all, then move, recolor, resize or delete them together as one undo step.
+
 ## [0.28.0] - 2026-12-13
 
 ### Improved

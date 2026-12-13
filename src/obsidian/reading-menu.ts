@@ -13,6 +13,7 @@ import { parseImgLine, retargetImg } from "../core/blocks";
 import { type Gallery, openImageViewer } from "../shared/image-viewer";
 import { t } from "../i18n";
 import { savedNotice } from "./edit-modal";
+import { warmAnnot } from "./annot-origin";
 import { editItems } from "./edit-items";
 import { copyBase64 } from "./files";
 import { imgFile } from "./render";
@@ -154,6 +155,7 @@ export function readingMenuHandler(host: ReadingMenuHost): (e: MouseEvent) => vo
     if (!h) return;
     e.preventDefault();
     e.stopPropagation();
-    buildMenu(host, h.img, h.view).showAtMouseEvent(e);
+    const file = fileOfImg(host.app, h.img, h.view.file?.path ?? "");
+    void warmAnnot(host.app, file).then(() => buildMenu(host, h.img, h.view).showAtMouseEvent(e));
   };
 }

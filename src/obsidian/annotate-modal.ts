@@ -38,7 +38,15 @@ export class AnnotateModal extends Modal {
   private history: string[] = ["[]"];
   private hi = 0;
   private tool: Tool = "rect";
-  private sel = -1;
+  /** 选中的标注（序号）；Shift 点选、⌘A 能选多个 */
+  private sels: number[] = [];
+  /** 最后选中的那个；没选中是 -1 */
+  private get sel(): number {
+    return this.sels.length ? this.sels[this.sels.length - 1] : -1;
+  }
+  private set sel(i: number) {
+    this.sels = i < 0 ? [] : [i];
+  }
   private draft: Shape | null = null;
   /** 显示比例：一个图片像素占几个屏幕像素 */
   private scale = 1;
@@ -196,8 +204,8 @@ export class AnnotateModal extends Modal {
   }
 
   /** 测试用 */
-  state(): { shapes: Shape[]; tool: Tool; sel: number; scale: number; ox: number; oy: number; fit: number; target: string | null; src: string | null; hi: number; n: number } {
-    return { shapes: this.shapes, tool: this.tool, sel: this.sel, scale: this.scale, ox: this.ox, oy: this.oy, fit: this.fitScale, target: this.target?.path ?? null, src: this.srcFile?.path ?? null, hi: this.hi, n: this.history.length };
+  state(): { shapes: Shape[]; tool: Tool; sel: number; sels: number[]; scale: number; ox: number; oy: number; fit: number; target: string | null; src: string | null; hi: number; n: number } {
+    return { shapes: this.shapes, tool: this.tool, sel: this.sel, sels: this.sels, scale: this.scale, ox: this.ox, oy: this.oy, fit: this.fitScale, target: this.target?.path ?? null, src: this.srcFile?.path ?? null, hi: this.hi, n: this.history.length };
   }
 
   private async load(): Promise<void> {
@@ -266,11 +274,11 @@ export class AnnotateModal extends Modal {
   private setColor(c: string): void {
     this.prefs.color = c;
     this.savePrefs(this.prefs);
-    const s = this.shapes[this.sel];
-    if (s && s.t !== "mosaic") {
-      this.shapes[this.sel] = { ...s, c };
-      this.push();
+    for (const i of this.sels) {
+      const s = this.shapes[i];
+      if (s && s.t !== "mosaic") this.shapes[i] = { ...s, c };
     }
+    if (this.sels.length) this.push();
     if (this.textBox) this.textBox.style.color = c;
     this.refreshBar();
     this.render();
@@ -279,11 +287,11 @@ export class AnnotateModal extends Modal {
   private setSize(i: number): void {
     this.prefs.size = i;
     this.savePrefs(this.prefs);
-    const s = this.shapes[this.sel];
-    if (s && s.t !== "mosaic") {
-      this.shapes[this.sel] = s.t === "text" ? { ...s, fs: this.fontSize() } : { ...s, lw: this.lineWidth() };
-      this.push();
+    for (const i of this.sels) {
+      const s = this.shapes[i];
+      if (s && s.t !== "mosaic") this.shapes[i] = s.t === "text" ? { ...s, fs: this.fontSize() } : { ...s, lw: this.lineWidth() };
     }
+    if (this.sels.length) this.push();
     this.refreshBar();
     this.render();
   }
@@ -344,9 +352,17 @@ export class AnnotateModal extends Modal {
 
   private deleteSel(): void {
     if (this.sel < 0) return;
-    this.shapes.splice(this.sel, 1);
+    this.shapes = this.shapes.filter((_, i) => !this.sels.includes(i));
     this.sel = -1;
     this.push();
+    this.render();
+  }
+
+  /** ⌘A：选中全部标注（换到选择工具） */
+  private selectAll(): void {
+    this.setTool("select");
+    this.sels = this.shapes.map((_, i) => i);
+    this.refreshBar();
     this.render();
   }
 
@@ -560,8 +576,9 @@ export class AnnotateModal extends Modal {
     const editing = this.textBox ? Number(this.textBox.dataset.idx ?? -1) : -1;
     const list = this.shapes.filter((_, i) => i !== editing);
     drawAll(ctx, this.draft ? [...list, this.draft] : list, this.base, this.W, this.H);
-    const s = this.shapes[this.sel];
-    if (s && editing !== this.sel) {
+    for (const i of this.sels) {
+      const s = this.shapes[i];
+      if (!s || i === editing) continue;
       const b = bbox(s, this.measure);
       const pad = 6 / this.scale;
       ctx.save();
@@ -621,7 +638,12 @@ export class AnnotateModal extends Modal {
       return;
     }
     if (this.tool === "select" || onText) {
-      this.sel = hit;
+      // Shift（或 ⌘ / Ctrl）点：加选，已经选中的抬起时去掉；点在选中的几个之一上：先不动选中，能一起拖
+      const multi = this.tool === "select" && (e.shiftKey || e.metaKey || e.ctrlKey);
+      const had = this.sels.includes(hit);
+      if (multi) {
+        if (hit >= 0 && !had) this.sels = [...this.sels, hit];
+      } else if (!had || onText) this.sel = hit;
       this.refreshBar();
       this.render();
       if (hit < 0) {
@@ -629,20 +651,25 @@ export class AnnotateModal extends Modal {
         if (!this.fitted) this.startPan(e);
         return;
       }
-      const orig = this.shapes[hit];
+      const origs = this.sels.map((i) => [i, this.shapes[i]] as const);
       // 文字工具按在写好的文字上：拖是挪位置，点一下才是改字。挪过几像素才算拖，手抖一下还算点
-      let moved = !onText;
+      let moved = false;
       let dirty = false;
       move = (q) => {
         if (!moved && Math.hypot(q.x - p.x, q.y - p.y) * this.scale < 4) return;
         moved = true;
         dirty = true;
-        this.shapes[hit] = translate(orig, q.x - p.x, q.y - p.y);
+        for (const [i, s] of origs) this.shapes[i] = translate(s, q.x - p.x, q.y - p.y);
         this.render();
       };
       up = () => {
         if (dirty) this.push();
         else if (onText) this.editText(hit);
+        else if (had) {
+          // 没拖、只是点了一下：Shift 点去掉这个，普通点只留这个
+          this.sels = multi ? this.sels.filter((i) => i !== hit) : [hit];
+          this.refreshBar();
+        }
       };
     } else if (this.tool === "rect" || this.tool === "mosaic") {
       const kind = this.tool;
@@ -876,7 +903,11 @@ export class AnnotateModal extends Modal {
       this.zoomFit();
       return;
     }
-    if (mod && k === "z") {
+    if (mod && k === "a" && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.selectAll();
+    } else if (mod && k === "z") {
       e.preventDefault();
       e.stopPropagation();
       if (e.shiftKey) this.redo();

@@ -16,6 +16,7 @@ import { defaultAlign, imgFile, imgSrc, isCaptionAlt } from "./render";
 import { AnnotateModal, type AnnotPrefs } from "./annotate-modal";
 import { EditModal, quickGray, quickInvert, quickRotate, savedNotice } from "./edit-modal";
 import { canEdit } from "./files";
+import { annotOrigin, confirmRestoreOrigin, warmAnnot } from "./annot-origin";
 import { hasBackup, restoreBackup } from "./backups";
 import { originOf } from "./origins";
 import { remoteLink } from "../core/remote";
@@ -224,7 +225,7 @@ export class WidgetHost {
       e.preventDefault();
       const idx = this.cellIndex(e.target as HTMLElement);
       this.b.select(view, p, idx);
-      this.menu(view, p, idx).showAtMouseEvent(e);
+      this.openMenu(view, root, idx, e);
     });
     // ⌘ / Ctrl + 滚轮（触控板双指捏合也是这个）：单张图改宽度；停下来才写回，一次只记一步撤销
     root.addEventListener("wheel", (e) => this.onWheel(view, root, e), { passive: false });
@@ -713,6 +714,18 @@ export class WidgetHost {
    * 打开 / 重命名 / 别的插件挂在文件菜单上的项、删除图片），我们自己的项放在原生「图片」一组后面。
    * 用的都是公开接口：handleLinkContextMenu（打开、重命名，并触发 file-menu）、promptForDeletion（按 Obsidian 的删除设置进回收站）
    */
+  /** 先看一眼这张是不是标注图（菜单里有没有「恢复成原图」），再弹菜单 */
+  private openMenu(view: EditorView, root: HTMLElement, idx: number, e: MouseEvent): void {
+    const p = this.posOf(view, root);
+    if (!p) return;
+    const file = imgFile(this.app, p.block.imgs[idx], this.path(view));
+    void warmAnnot(this.app, file).then(() => {
+      // 等的这一小会儿里选中会重画部件：按块的起点重新认一遍
+      const now = this.blocksOf(view).find((b) => b.from === p.from);
+      if (now?.block.imgs[idx]) this.menu(view, now, idx).showAtMouseEvent(e);
+    });
+  }
+
   private menu(view: EditorView, p: BlockPos, idx: number): Menu {
     const m = new Menu();
     (m as Menu & { addSections?: (s: string[]) => Menu }).addSections?.(["title", "image", "ggi-view", "ggi-edit", "ggi-layout"]);
@@ -827,6 +840,7 @@ export class WidgetHost {
       m.addItem((i) => i.setSection("ggi-edit").setTitle(t.annotate).setIcon("pencil-line").onClick(() => this.annotate(view, p, idx)));
       m.addItem((i) => i.setSection("ggi-edit").setTitle(t.resizeTitle).setIcon("scaling").onClick(() => this.resizeOriginal(view, p, idx)));
       m.addItem((i) => i.setSection("ggi-edit").setTitle(t.perspective).setIcon("scan").onClick(() => this.perspective(view, p, idx)));
+      if (annotOrigin(this.app, file)) m.addItem((i) => i.setSection("ggi-edit").setTitle(t.toOrigin).setIcon("eraser").onClick(() => void confirmRestoreOrigin(this.app, file, () => undefined)));
       if (hasBackup(file))
         m.addItem((i) =>
           i
@@ -1120,7 +1134,7 @@ export class WidgetHost {
     btn("code", t.showSource, false, () => this.showSource(view, p));
     btn("more-horizontal", t.more, false, (ev) => {
       const sel = view.state.field(this.b.selField);
-      this.menu(view, p, sel?.from === p.from ? sel.idx : 0).showAtMouseEvent(ev);
+      this.openMenu(view, root, sel?.from === p.from ? sel.idx : 0, ev);
     });
   }
 

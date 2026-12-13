@@ -4,6 +4,10 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+### 新增
+- 标注过的图右键多了「恢复成原图」（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：确认后，用到它的链接都改回标注前的原图，带标注的那张移进回收站。工具条「更多」和阅读视图的右键菜单里也有。原来要打开标注窗口把标注全删掉再保存。
+- 标注能多选了（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）：用「选择」工具按住 Shift 点选几个，或按 ⌘A / Ctrl+A 全选，一起挪动、改颜色、改粗细、删除，撤销算一步。
+
 ## [0.28.0] - 2026-12-13
 
 ### 改进

@@ -7,6 +7,7 @@
 import { type App, Notice, TFile } from "obsidian";
 import { t } from "../i18n";
 import { AnnotateModal, type AnnotPrefs } from "./annotate-modal";
+import { annotOrigin, confirmRestoreOrigin, warmAnnot } from "./annot-origin";
 import { hasBackup, restoreBackup } from "./backups";
 import { EditModal, quickGray, quickInvert, quickRotate } from "./edit-modal";
 import { canEdit } from "./files";
@@ -52,6 +53,9 @@ export function editItems(app: App, file: TFile | null, prefs: AnnotPrefStore, c
   });
   items.push({ title: t.resizeTitle, icon: "scaling", run: () => open(new ResizeModal(app, file, cb.changed)) });
   items.push({ title: t.perspective, icon: "scan", run: () => open(new PerspectiveModal(app, file, cb.changed)) });
+  // 标注过的图：一步回到原图（#14）。读过元数据才知道是不是，没读过的顺手读上（脑图是同步拿这份列表的，下次就有）
+  if (annotOrigin(app, file)) items.push({ title: t.toOrigin, icon: "eraser", run: () => void confirmRestoreOrigin(app, file, cb.changed) });
+  void warmAnnot(app, file);
   if (hasBackup(file))
     items.push({
       title: t.restoreBefore,

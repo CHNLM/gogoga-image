@@ -4,6 +4,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-13
+
 ### 修复
 - 图片行紧跟在列表项下面（中间没空一行）时，编辑视图里并排的图片，在阅读视图里被拆开、上下错位（B 站用户反馈）。Markdown 会把这样的图片算进上面那个列表项，现在阅读视图也照样并排，排在那个列表项里。
 
@@ -300,7 +302,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 - 清理未引用的图片：先列清单（缩略图、路径、大小），勾选后按 Obsidian 的删除设置移到回收站；白板里用到的、原文提到文件名的、标注图的原图都不会列出来。
 - 大图缩略图：实时预览里离屏幕远的大图先显示缩略图，滚到附近换原图；缩略图存在插件自己的缓存目录，不进笔记和附件夹。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.1...HEAD
+[0.26.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.26.0...0.26.1
 [0.26.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.25.0...0.26.0
 [0.25.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.24.0...0.25.0
 [0.24.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.23.0...0.24.0

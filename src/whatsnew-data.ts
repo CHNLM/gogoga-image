@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.26.1",
+  "date": "2026-12-13",
+  "zh": "### 修复\n- 图片行紧跟在列表项下面（中间没空一行）时，编辑视图里并排的图片，在阅读视图里被拆开、上下错位（B 站用户反馈）。Markdown 会把这样的图片算进上面那个列表项，现在阅读视图也照样并排，排在那个列表项里。",
+  "en": "### Fixed\n- Images placed side by side on the line right below a list item (with no empty line in between) were split apart in reading view (Bilibili feedback). Markdown counts such a line as part of the list item; reading view now lays them out side by side inside that item, as in Live Preview."
+ },
+ {
   "version": "0.26.0",
   "date": "2026-12-13",
   "zh": "### 新增\n- 设置「题注字号」（B 站用户反馈）：图片下面的题注可以比正文小一号（默认）、和正文一样，或大一号、大两号，实时预览、阅读视图、导出 PDF 都跟着变。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 新增\n- 压缩后提示省了多少（#8）：粘贴、拖入的图片转了格式或缩小后，右上角提示前后大小，比如「图片已压缩：1.2 MB → 180 KB（省 85%）」，几秒后自动消失。一次几张合成一条；没压缩、没变小时不提示。设置里的「压缩后提示省了多少」可以关，默认开。\n- 文件名里填一段自己的文字（#9）：文件名模板里写 `{输入}`（英文 `{prompt}`），粘贴、拖入后先弹框让你填，框里能看到会起成的文件名，例如 `{YYYY-MM-DD HH_mm }{输入}` 存成「2026-12-11 15_30 海边日落.png」。一次几张只问一次；按 Esc、点「跳过」或者不填，这一段连同多出来的分隔符一起去掉。\n\n### 修复\n- 日期格式写在花括号里的空格被吃掉：`{YYYY-MM-DD HH_mm }` 结尾的空格现在会保留。",
   "en": "### Added\n- See how much was saved (#8): after a pasted or dropped image is converted or downsized, a notice shows its size before and after, e.g. \"Image compressed: 1.2 MB → 180 KB (85% smaller)\", and goes away after a few seconds. Several images at once share one notice; nothing is shown when nothing got smaller. Turn it off with \"Show how much was saved\" in settings (on by default).\n- Type part of the file name yourself (#9): put `{prompt}` in the file name template and you're asked for some text when you paste or drop, with a preview of the resulting name. For example `{YYYY-MM-DD HH_mm }{prompt}` saves \"2026-12-11 15_30 sunset.png\". Several images at once are asked about once; press Esc, click Skip or leave it empty to drop that part along with the extra separator.\n\n### Fixed\n- Spaces inside a date format in braces were dropped: the trailing space in `{YYYY-MM-DD HH_mm }` is now kept."
- },
- {
-  "version": "0.19.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 文件名模板可以自定义日期时间格式（用户反馈）：`{日期:YYYYMMDDHHmmss}`，写法同 moment（`YYYY` `MM` `DD` `HH` `mm` `ss` `SSS` 等，`[文字]` 原样输出），例如 `image-{日期:YYYYMMDDHHmmssSS}` 存成 `image-2026121115304512`。从 Image auto upload 等插件搬来的 `image-{YYYYMMDDHHmmssSS}` 直接能用。保存位置模板也能用，例如 `assets/{日期:YYYY-MM}`；批量改名认得出这样起的名字。原来的 `{日期}` `{时间}` 不变。",
-  "en": "### Added\n- Your own date and time format in the file name template (user feedback): `{date:YYYYMMDDHHmmss}`, written as in moment (`YYYY` `MM` `DD` `HH` `mm` `ss` `SSS` and so on, `[text]` kept as is). For example `image-{date:YYYYMMDDHHmmssSS}` saves `image-2026121115304512`. A template like `image-{YYYYMMDDHHmmssSS}` copied from Image auto upload and similar plugins works as is. It works in the folder template too, e.g. `assets/{date:YYYY-MM}`, and batch rename recognizes these names. `{date}` and `{time}` are unchanged."
  }
 ];

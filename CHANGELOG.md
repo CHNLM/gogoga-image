@@ -4,6 +4,9 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- On phones and tablets, a selected image's toolbar now starts with a drag grip. Press and drag it just like dragging an image on desktop: drop beside another image to put them side by side, or between paragraphs to move it (user feedback). Before, swiping over an image only scrolled the page, so images couldn't be arranged side by side.
+
 ## [0.26.1] - 2026-12-13
 
 ### Fixed

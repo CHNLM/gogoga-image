@@ -1022,6 +1022,29 @@ export class WidgetHost {
     });
     const meta = p.block.meta;
     const row = p.block.imgs.length > 1;
+    // 手机、平板：在图片上划动是滚动页面，拖不了图。工具条最前面放一个拖动手柄，按住它拖就和电脑上按住图片拖一样
+    // （小红书 小红薯60EA1467：手机上没法像桌面端那样并排）。列表图不能拖去并排，不放
+    if (root.ownerDocument.body.hasClass("is-mobile") && !p.block.list) {
+      const g = bar.createEl("button", { cls: "ggi-tb-btn clickable-icon ggi-tb-drag", attr: { "aria-label": t.dragMove, type: "button" } });
+      setIcon(g, "grip-vertical");
+      let down = [0, 0];
+      g.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        down = [e.clientX, e.clientY];
+        e.preventDefault();
+        e.stopPropagation();
+        const now = this.posOf(view, root);
+        if (!now) return;
+        const sel = view.state.field(this.b.selField);
+        this.maybeDrag(view, root, now, sel?.from === now.from ? sel.idx : 0, e);
+      });
+      g.addEventListener("click", (e) => {
+        e.preventDefault();
+        // 只是点了一下（没拖）：说怎么用
+        if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < DRAG_START) new Notice(t.dragMoveHint);
+      });
+      bar.createDiv({ cls: "ggi-tb-sep" });
+    }
     const btn = (icon: string, label: string, on: boolean, run: (ev: MouseEvent) => void): HTMLElement => {
       const b = bar.createEl("button", { cls: "ggi-tb-btn clickable-icon" + (on ? " is-active" : ""), attr: { "aria-label": label, type: "button" } });
       setIcon(b, icon);

@@ -129,7 +129,7 @@ Every feature is described in detail below; open a category to read it.
 <summary><b>Thumbnails and mobile</b></summary>
 
 - **Large image thumbnails**: in Live Preview, large images far from the screen show a thumbnail first and switch to the original as you scroll near, so long notes stay smooth. Thumbnails live in the plugin's own `cache` folder, never in your notes or attachments; stale ones are removed at the next start.
-- **On phones**: tap an image to select it. Toolbar buttons and handles are larger; drag a handle to resize and drag a gap to change column widths. Swiping over an image scrolls the page and never moves the image. The edit and annotate windows fill the screen so you can crop and draw with a finger.
+- **On phones**: tap an image to select it. Toolbar buttons and handles are larger; drag a handle to resize and drag a gap to change column widths. Swiping over an image scrolls the page and never moves the image; to move it or put it beside another, press and drag the grip at the start of the toolbar. The edit and annotate windows fill the screen so you can crop and draw with a finger.
 
 </details>
 

@@ -154,6 +154,8 @@
 .ggi-handle, .ggi-gap { touch-action: none; }
 .is-mobile .ggi-toolbar > button.ggi-tb-btn { width: 36px; height: 36px; }
 .is-mobile .ggi-toolbar > button.ggi-tb-btn svg { width: 18px; height: 18px; }
+/* 手机上的拖动手柄：手指按住它拖不滚动页面 */
+.ggi-toolbar > button.ggi-tb-drag { touch-action: none; cursor: grab; }
 .is-mobile .ggi-handle { width: 14px; height: 56px; margin-top: -28px; }
 .is-mobile .ggi-handle.is-left { left: -9px; }
 .is-mobile .ggi-handle.is-right { right: -9px; }

@@ -4,6 +4,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-14
+
 ### 改进
 - 冲突提示加了「继续用它，关掉粘贴命名」（B 站用户反馈）：想接着用 Custom Attachment Location 这类附件插件时点一下，粘贴、命名交给它，排版、题注、标注照常用。设置页里也有这个按钮。
 
@@ -336,7 +338,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 - 清理未引用的图片：先列清单（缩略图、路径、大小），勾选后按 Obsidian 的删除设置移到回收站；白板里用到的、原文提到文件名的、标注图的原图都不会列出来。
 - 大图缩略图：实时预览里离屏幕远的大图先显示缩略图，滚到附近换原图；缩略图存在插件自己的缓存目录，不进笔记和附件夹。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...HEAD
+[0.29.2]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...0.29.2
 [0.29.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.0...0.29.1
 [0.29.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...0.29.0
 [0.28.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...0.28.0

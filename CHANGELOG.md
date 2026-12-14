@@ -4,6 +4,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-14
+
 ### Changed
 - The conflict notice has a new button, Keep it, turn off paste naming (Bilibili feedback): click it to keep using an attachment plugin such as Custom Attachment Location. That plugin handles pasting and naming, while layout, captions and annotation here keep working. The button is in settings too.
 
@@ -336,7 +338,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Clean up unused images: review a list (thumbnail, path, size) first, then move the ones you tick to the trash per Obsidian's deletion setting. Images used in canvases, mentioned by file name in a note's text, or kept as the original of an annotated image are never listed.
 - Large image thumbnails: in Live Preview, large images far from the screen show a thumbnail and switch to the original as you scroll near; thumbnails live in the plugin's own cache folder, never in your notes or attachments.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...HEAD
+[0.29.2]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...0.29.2
 [0.29.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.0...0.29.1
 [0.29.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...0.29.0
 [0.28.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.27.0...0.28.0

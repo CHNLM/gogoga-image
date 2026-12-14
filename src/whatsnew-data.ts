@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.29.2",
+  "date": "2026-12-14",
+  "zh": "### 改进\n- 冲突提示加了「继续用它，关掉粘贴命名」（B 站用户反馈）：想接着用 Custom Attachment Location 这类附件插件时点一下，粘贴、命名交给它，排版、题注、标注照常用。设置页里也有这个按钮。\n\n### 修复\n- 关掉「粘贴、拖入图片时按模板命名」后，每次启动还是提示和别的附件插件冲突。现在关了就不算冲突；只有也改图片显示的插件才继续提示。",
+  "en": "### Changed\n- The conflict notice has a new button, Keep it, turn off paste naming (Bilibili feedback): click it to keep using an attachment plugin such as Custom Attachment Location. That plugin handles pasting and naming, while layout, captions and annotation here keep working. The button is in settings too.\n\n### Fixed\n- With \"Name pasted and dropped images with a template\" off, startup still reported a conflict with other attachment plugins. That no longer counts as a conflict; only plugins that also change how images display are still reported."
+ },
+ {
   "version": "0.29.1",
   "date": "2026-12-13",
   "zh": "### 修复\n- 和 Outliner 插件一起用时，列表里的图片、列表上面的图片点了选不中（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。\n- 标注窗口里写完文字、再按 Esc 取消选中时，「选择」按钮上又多一个圈（[#14](https://github.com/JackWeiGogoga/gogoga-image/issues/14)）。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-12",
   "zh": "### 新增\n- 图片右键菜单加「转灰度」（B 站用户反馈）：和「反色」一样直接改原图，改前留备份，右键「恢复编辑前的版本」能找回；透明的地方不动。实时预览、阅读视图、脑图的「编辑图片」菜单里都有。\n- 批量处理加「改颜色」：转灰度或反色，当前笔记、文件夹、全库、图片库里选中的图都能一起改。可以只改颜色，也可以同时转格式、缩小、改名；不换格式时按原格式存，原图进回收站。GIF、SVG、标注图不动。\n\n### 改进\n- 粘贴、拖入图片设了转格式却没转时，提示说明原因（微信群反馈「拖图转格式有时成功有时失败」）：JPG、WebP 默认不重新压缩（照片再压一遍会更糊，要转在设置里打开「JPG、WebP 也重新压缩」），转完反而更大的留原图。和「压缩后提示省了多少」用同一个开关，一次几张合成一条。\n- 图片库点选图片不再闪一下（#13）：格子原地换选中状态，不再整片重画；右边预览先显示缩略图，大图加载好再换上。\n- 图片库「移到文件夹」的文件夹候选改用 Obsidian 自己的建议列表（#13），样式跟着主题，能用方向键选；打一个新文件夹名直接按 Enter，还是按打的字挪，不会被换成已有的文件夹。",
   "en": "### Added\n- \"Grayscale\" in the image menu (Bilibili feedback): like \"Invert colors\", it edits the original and keeps a backup you can get back with \"Restore version before editing\"; transparent areas stay transparent. Available in Live Preview, Reading view and the mind map's Edit image menu.\n- \"Colors\" in Batch process: turn images to grayscale or invert them, for the current note, a folder, the whole vault or the images selected in the library. Use it on its own or together with converting, shrinking and renaming; without a format change the images keep their format, and the originals go to the trash. GIF, SVG and annotated images are left alone.\n\n### Improved\n- When a pasted or dropped image is not converted even though a format is set, a notice now says why (WeChat group feedback: \"converting dropped images sometimes works and sometimes doesn't\"). JPG and WebP are not recompressed by default (compressing photos again makes them blurrier; turn on \"Recompress JPG and WebP too\" to convert them), and a result that would be bigger keeps the original. It shares the \"Show how much was saved\" switch, and several images share one notice.\n- Selecting images in the image library no longer flickers (#13): tiles change their selected state in place instead of the whole grid redrawing, and the preview shows the thumbnail first, then the full image once it loads.\n- \"Move to folder\" in the image library now suggests folders with Obsidian's own suggestion list (#13), styled by your theme and navigable with the arrow keys. Typing a new folder name and pressing Enter still moves to what you typed instead of switching to an existing folder."
- },
- {
-  "version": "0.22.1",
-  "date": "2026-12-12",
-  "zh": "### 修复\n- 批量处理、图片库改名、挪文件夹后，引用块里 `>` 后面直接跟 Tab 的那行图片链接没跟着改，笔记里显示「找不到」。这种写法实时预览照样显示成图片，Obsidian 的链接索引里却没有它；现在改链接时也按笔记原文找，代码块里的不动。批量处理「当前笔记」范围也会算上这类图片。",
-  "en": "### Fixed\n- Batch processing, and renaming or moving in the image library, missed image links on callout lines where `>` is followed directly by a tab, leaving \"could not be found\" in the note. Live Preview shows such lines as images, but Obsidian's link index skips them; links are now also found in the note text (code blocks are left alone). Batch processing's \"Current note\" scope counts these images too."
  }
 ];

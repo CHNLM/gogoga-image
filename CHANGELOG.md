@@ -4,6 +4,12 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+- The conflict notice has a new button, Keep it, turn off paste naming (Bilibili feedback): click it to keep using an attachment plugin such as Custom Attachment Location. That plugin handles pasting and naming, while layout, captions and annotation here keep working. The button is in settings too.
+
+### Fixed
+- With "Name pasted and dropped images with a template" off, startup still reported a conflict with other attachment plugins. That no longer counts as a conflict; only plugins that also change how images display are still reported.
+
 ## [0.29.1] - 2026-12-13
 
 ### Fixed

@@ -224,7 +224,7 @@
 /* 冲突提示 */
 .ggi-conflict { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
 .ggi-conflict p { margin: 0; }
-.ggi-conflict-btns { display: flex; gap: 8px; margin-top: 4px; }
+.ggi-conflict-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .ggi-conflict-setting p { margin: 0 0 6px; color: var(--text-muted); font-size: var(--font-ui-small); }
 .ggi-an-text.is-measuring { width: auto !important; height: auto !important; }
 

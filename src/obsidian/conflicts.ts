@@ -1,6 +1,6 @@
 /**
  * 会冲突的图片插件：也处理粘贴图片的、也改图片显示和点击的。
- * 我们照常接管（体验优先），只提示用户停用对方，不替用户停用。
+ * 我们照常接管（体验优先），只提示，不替用户停用；想接着用对方的，一键关掉我们的粘贴命名，关了就不再算冲突。
  */
 
 import { type App, Notice } from "obsidian";
@@ -18,6 +18,8 @@ const PASTE = [
   "attachment-management",
   "unique-attachments",
 ];
+/** 还会下载粘贴内容里的网络图片：我们的「转存网络图片」开着时也算冲突 */
+const LOCALIZE = ["obsidian-local-images-plus"];
 /** 图床插件：粘贴时传到图床。用图床的人要的是关掉我们的粘贴命名和转存（排版照用），不是停用它 */
 const HOST = ["obsidian-image-auto-upload-plugin", "obsidian-imgur-plugin"];
 const LAYOUT = ["image-captions", "obsidian-image-layouts", "md-image-caption", "oz-image-plugin", "awesome-image", "mousewheel-image-zoom", "image-converter", "obsidian-image-toolkit"];
@@ -39,11 +41,17 @@ export interface Conflicts {
   host: Found[];
 }
 
-/** uploads：本插件的粘贴命名或转存网络图片开着（和图床插件抢粘贴） */
-export function findConflicts(app: App, uploads: boolean): Conflicts {
+/** 本插件管粘贴的两项开关：paste 粘贴命名、localize 转存网络图片。关掉的那项不和别的插件抢 */
+export interface Ours {
+  paste: boolean;
+  localize: boolean;
+}
+
+export function findConflicts(app: App, ours: Ours): Conflicts {
   const p = (app as unknown as { plugins: PluginsApi }).plugins;
   const on = (ids: string[]): Found[] => ids.filter((id) => p.enabledPlugins.has(id)).map((id) => ({ id, name: p.manifests[id]?.name ?? id }));
-  return { paste: on(PASTE), layout: on(LAYOUT), host: uploads ? on(HOST) : [] };
+  const paste = ours.paste ? PASTE : ours.localize ? LOCALIZE : [];
+  return { paste: on(paste), layout: on(LAYOUT), host: ours.paste || ours.localize ? on(HOST) : [] };
 }
 
 export function hasConflicts(f: Conflicts): boolean {
@@ -56,6 +64,8 @@ export function openCommunityPlugins(app: App): void {
   s?.openTabById("community-plugins");
 }
 
+const onlyLayout = (f: Conflicts): Found[] => f.layout.filter((x) => !f.paste.some((y) => y.id === x.id));
+
 /** 列表写进 el（设置页、提示共用） */
 export function describe(el: HTMLElement, f: Conflicts): void {
   const item = (list: Found[], why: string): void => {
@@ -65,19 +75,20 @@ export function describe(el: HTMLElement, f: Conflicts): void {
     p.appendText(" " + why);
   };
   item(f.paste, t.conflictPaste);
-  item(f.layout.filter((x) => !f.paste.some((y) => y.id === x.id)), t.conflictLayout);
+  item(onlyLayout(f), t.conflictLayout);
   item(f.host, t.conflictHost);
 }
 
-/** 建议：别的冲突插件建议停用；图床插件建议关掉我们的两项 */
+/** 建议：抢粘贴的二选一（停用对方，或关掉我们的粘贴命名）；改显示的建议停用；图床插件建议关掉我们的两项 */
 export function advise(el: HTMLElement, f: Conflicts): void {
-  if (f.paste.length + f.layout.length) el.createEl("p", { text: t.conflictAdvice });
+  if (f.paste.length) el.createEl("p", { text: t.conflictPasteAdvice });
+  if (onlyLayout(f).length) el.createEl("p", { text: t.conflictAdvice });
   if (f.host.length) el.createEl("p", { text: t.conflictHostAdvice });
 }
 
 /** 启动时：有没提示过的冲突插件就弹一个不会自己消失的提示 */
-export function noticeConflicts(app: App, uploads: boolean, ignored: string[], onIgnore: (ids: string[]) => void, useHost: () => void): Notice | null {
-  const f = findConflicts(app, uploads);
+export function noticeConflicts(app: App, ours: Ours, ignored: string[], onIgnore: (ids: string[]) => void, useHost: () => void, keepPaste: () => void): Notice | null {
+  const f = findConflicts(app, ours);
   const all = [...f.paste, ...f.layout, ...f.host].map((x) => x.id);
   if (all.every((id) => ignored.includes(id))) return null;
   const frag = createFragment((d) => {
@@ -96,6 +107,7 @@ export function noticeConflicts(app: App, uploads: boolean, ignored: string[], o
       });
     };
     if (others) btn(t.conflictOpen, true, () => openCommunityPlugins(app));
+    if (f.paste.length) btn(t.conflictKeepPaste, false, keepPaste);
     if (f.host.length) btn(t.conflictUseHost, !others, useHost);
     btn(t.conflictIgnore, false, () => onIgnore(Array.from(new Set([...ignored, ...all]))));
   });

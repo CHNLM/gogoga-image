@@ -416,15 +416,19 @@ export default class GogogaImage extends Plugin {
   checkConflicts(): void {
     if (!this.settings.conflictCheck) return;
     this.conflictNotice?.hide();
-    this.conflictNotice = noticeConflicts(this.app, this.uploads(), this.settings.conflictIgnored, (ids) => {
+    this.conflictNotice = noticeConflicts(this.app, this.settings, this.settings.conflictIgnored, (ids) => {
       this.settings.conflictIgnored = ids;
       void this.saveData(this.settings);
-    }, () => void this.useImageHost());
+    }, () => void this.useImageHost(), () => void this.keepPastePlugin());
   }
 
-  /** 粘贴命名或转存网络图片开着：和图床插件抢粘贴 */
-  uploads(): boolean {
-    return this.settings.paste || this.settings.localize;
+  /** 接着用别的附件插件：粘贴、命名交给它（它还会下载网络图片的，转存也一起关），排版照用 */
+  async keepPastePlugin(): Promise<void> {
+    this.settings.paste = false;
+    const both = findConflicts(this.app, this.settings).paste.length > 0;
+    if (both) this.settings.localize = false;
+    await this.saveSettings();
+    new Notice(both ? t.conflictKeepDoneBoth : t.conflictKeepDone);
   }
 
   /** 用图床：粘贴交给图床插件，排版照用 */
@@ -707,7 +711,7 @@ class ImageSettingTab extends PluginSettingTab {
     new Setting(el).setName(t.headOther).setHeading();
     toggle(t.settingsWhatsNew, t.settingsWhatsNewDesc, "whatsNew");
     toggle(t.settingsConflict, t.settingsConflictDesc, "conflictCheck");
-    const f = findConflicts(this.app, this.plugin.uploads());
+    const f = findConflicts(this.app, this.plugin.settings);
     const box = el.createDiv({ cls: "ggi-conflict-setting" });
     if (!hasConflicts(f)) box.createEl("p", { text: t.conflictNone });
     else {
@@ -715,6 +719,10 @@ class ImageSettingTab extends PluginSettingTab {
       advise(box, f);
       const s = new Setting(box);
       if (f.paste.length + f.layout.length) s.addButton((b) => b.setButtonText(t.conflictOpen).onClick(() => openCommunityPlugins(this.app)));
+      if (f.paste.length) s.addButton((b) => b.setButtonText(t.conflictKeepPaste).onClick(async () => {
+        await this.plugin.keepPastePlugin();
+        this.display();
+      }));
       if (f.host.length) s.addButton((b) => b.setButtonText(t.conflictUseHost).onClick(async () => {
         await this.plugin.useImageHost();
         this.display();

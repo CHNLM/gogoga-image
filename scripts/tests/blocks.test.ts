@@ -216,3 +216,17 @@ test("视频：认 mp4、webm、mov、mkv、ogv，宽度、对齐和图片一样
   assert.equal(setImgWidth(w, 420), "![[v.mp4|420]]");
   assert.equal(setImgWidth(w, null), "![[v.mp4]]");
 });
+
+test("开着 Media Extended 时不接管视频（setVideos(false)），图片照常", async () => {
+  const { setVideos } = await import("../../src/core/blocks");
+  setVideos(false);
+  try {
+    assert.equal(parseImgLine("![[v.mp4|300]]"), null);
+    assert.equal(parseImgLine("![](https://x.com/a.mp4)"), null);
+    assert.equal(parseImgLine("![[a.png|300]]")?.width, 300);
+    assert.deepEqual(findBlocks(L('![[a.png]]\n![[v.mp4]]\n<!-- gogoga-image: {"row":2} -->')).map((b) => b.imgs.length), [1]);
+  } finally {
+    setVideos(true);
+  }
+  assert.equal(parseImgLine("![[v.mp4]]")?.video, true);
+});

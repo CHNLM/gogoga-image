@@ -19,7 +19,7 @@ import { type Filter, LIBRARY_VIEW, LibraryView } from "./obsidian/library";
 import { InsertModal } from "./obsidian/insert-modal";
 import { hookExcalidraw } from "./obsidian/excalidraw";
 import { UniformModal } from "./obsidian/uniform-modal";
-import { expandInline, findBlocks } from "./core/blocks";
+import { expandInline, findBlocks, setVideos, videosOn } from "./core/blocks";
 import { initTiles, pruneTiles, stopTiles, tileCount } from "./obsidian/tiles";
 import { initThumbs, pruneThumbs, stopThumbs, thumbCount } from "./obsidian/thumbs";
 import { initOrigins, pruneOrigins, renameOrigin, stopOrigins } from "./obsidian/origins";
@@ -153,6 +153,10 @@ export default class GogogaImage extends Plugin {
     this.settings.quality = legacyQuality(this.settings.quality);
     setCaptionAlt(this.settings.captionAlt);
     this.applyCaptionStyle();
+    // 视频：开着 Media Extended 时交给它（它的播放器有倍速、时间戳笔记这些，用户装它就是为了这个）。
+    // 中途开关它也跟着变：没有事件可听，隔两秒看一眼（只是查一个 Set）
+    this.syncVideos(false);
+    this.registerInterval(window.setInterval(() => this.syncVideos(true), 2000));
     this.registerEvent(this.app.workspace.on("window-open", (w) => this.applyCaptionStyle(w.doc)));
     const blocksField = makeBlocksField(() => this.settings.live);
     const host = new WidgetHost(this.app, (view) => view.state.field(blocksField, false) ?? []);
@@ -505,6 +509,16 @@ export default class GogogaImage extends Plugin {
     // 阅读视图正在画（切到阅读视图、改了的段落重画）：画完再核对。整篇重画后排版一样，不会再重画
     const soon = debounce(check, 50, true);
     return () => soon();
+  }
+
+  /** 开着专门的视频插件就不接管视频；变了就重画 */
+  private syncVideos(refresh: boolean): void {
+    // 启动时看配置里开了没有（它可能还没加载完），中途开关看它加载没有
+    const plugins = (this.app as App & { plugins?: { enabledPlugins?: Set<string>; plugins?: Record<string, unknown> } }).plugins;
+    const on = !plugins?.enabledPlugins?.has("media-extended") && !plugins?.plugins?.["media-extended"];
+    if (on === videosOn()) return;
+    setVideos(on);
+    if (refresh) this.refreshAll();
   }
 
   /** 设置改了：编辑器重算图片块，阅读视图重画 */

@@ -120,6 +120,18 @@ const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|tiff?)$/i;
 /** Obsidian 能嵌入播放的视频（和它的 embedRegistry 一致） */
 const VIDEO_EXT = /\.(mp4|webm|ogv|mov|mkv)$/i;
 
+/**
+ * 要不要接管视频。装了专门的视频插件（Media Extended）时关掉：视频照它的播放器显示（倍速、时间戳这些），
+ * 我们只管图片，见 main.ts 的 syncVideos
+ */
+let videos = true;
+export function setVideos(on: boolean): void {
+  videos = on;
+}
+export function videosOn(): boolean {
+  return videos;
+}
+
 /** 这个路径是不是视频 */
 export function isVideoPath(path: string): boolean {
   return VIDEO_EXT.test(path);
@@ -207,7 +219,7 @@ function parseLink(t: string, text: string, line: number): Img | null {
     const target = w[1].trim();
     const path = target.split("#")[0];
     const video = VIDEO_EXT.test(path);
-    if (!video && !IMG_EXT.test(path)) return null;
+    if (video ? !videos : !IMG_EXT.test(path)) return null;
     const parts = w[2] ? w[2].slice(1).split("|") : [];
     return { line, raw: text, kind: "wiki", target, ...readParams(parts), ...(video ? { video } : {}) };
   }
@@ -218,6 +230,7 @@ function parseLink(t: string, text: string, line: number): Img | null {
     const bare = url.split(/[?#]/)[0];
     // 本地图片要看扩展名；网络图片很多没扩展名（带参数的 CDN 地址），一律算（扩展名是视频的算视频）
     const video = VIDEO_EXT.test(decodeSafe(bare));
+    if (video && !videos) return null;
     if (!video && !/^https?:\/\//i.test(url) && !IMG_EXT.test(decodeSafe(bare))) return null;
     const [first, ...rest] = m[1].split("|");
     const p = readParams(rest);

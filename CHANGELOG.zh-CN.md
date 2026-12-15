@@ -4,6 +4,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-15
+
 ### 新增
 - 视频也能像图片一样排版（群友反馈）：`![[视频.mp4]]` 拖四个角调大小，宽度写进链接（`|300`）；对齐、文字环绕、题注、并排都和图片一样，视频和图片也能排在同一行。支持 mp4、webm、mov、mkv、ogv。点画面照常播放、暂停、拖进度条；要选中或挪位置，按住右上角的小把手。手机上这个把手在视频停着时淡淡地显示，播放时收起来，不挡画面。阅读视图里也按设好的宽度显示。裁剪、标注这些只对图片的功能，视频上不出现。开着 Media Extended 时，视频照旧由它的播放器显示，图片照常排版。
 
@@ -341,7 +343,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 - 清理未引用的图片：先列清单（缩略图、路径、大小），勾选后按 Obsidian 的删除设置移到回收站；白板里用到的、原文提到文件名的、标注图的原图都不会列出来。
 - 大图缩略图：实时预览里离屏幕远的大图先显示缩略图，滚到附近换原图；缩略图存在插件自己的缓存目录，不进笔记和附件夹。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.30.0...HEAD
+[0.30.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...0.30.0
 [0.29.2]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...0.29.2
 [0.29.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.0...0.29.1
 [0.29.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.28.0...0.29.0

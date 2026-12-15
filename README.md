@@ -48,6 +48,7 @@ Image links stay as they are and widths use Obsidian's own `|300`; alignment, ca
 - **Invert in dark mode**: White screenshots stop glaring in a dark theme
 - **Long notes stay fast**: Large images far off screen show a thumbnail first
 - **Mobile**: Bigger toolbar and handles; the editor and annotator fill the screen
+- **Video**: Resize, align, wrap, caption `![[video.mp4]]` and put it beside images; click the picture to play, use the small grip in the corner to select and move it
 
 ## Install
 

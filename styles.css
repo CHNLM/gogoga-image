@@ -12,9 +12,24 @@
 /* 阅读视图里用的是 Obsidian 自己的图片元素（点开放大、右键菜单都还在），外面包着一层 span */
 .ggi-cell > .internal-embed { display: block; }
 .ggi-row .ggi-cell > .internal-embed { width: 100%; height: 100%; }
-.ggi-block img { display: block; max-width: 100%; height: auto; margin: 0; border-radius: 4px; }
+.ggi-block img, .ggi-block video { display: block; max-width: 100%; height: auto; margin: 0; border-radius: 4px; }
 .ggi-cell.has-w { width: var(--ggi-w); }
-.ggi-cell.has-w img { width: 100%; height: var(--ggi-h, auto); }
+.ggi-cell.has-w img, .ggi-cell.has-w video { width: 100%; height: var(--ggi-h, auto); }
+.ggi-block video { background: #000; }
+
+/* 视频：点画面是原生播放，选中、拖动靠右上角的小把手。只在实时预览里有（阅读视图不能挪） */
+.ggi-grip { display: none; }
+.ggi-lp .ggi-cell.is-video > .ggi-grip {
+  display: block; position: absolute; top: 8px; right: 8px; z-index: 3; width: 24px; height: 24px; border-radius: 6px;
+  background: radial-gradient(circle, #fff 1.5px, transparent 2px) 0 0 / 8px 8px content-box, rgba(0, 0, 0, 0.5);
+  padding: 4px; box-sizing: border-box; cursor: grab; touch-action: none; opacity: 0; transition: opacity 0.15s;
+}
+.ggi-lp .ggi-cell.is-video:hover > .ggi-grip, .ggi-lp .ggi-cell.is-video.is-selected > .ggi-grip { opacity: 1; }
+.ggi-lp .ggi-cell.is-video > .ggi-grip:hover { background-color: rgba(0, 0, 0, 0.7); }
+/* 手机没有悬停：停着时一直淡淡地显示，播放时收起来，不挡画面 */
+.is-mobile .ggi-lp .ggi-cell.is-video > .ggi-grip { opacity: 0.6; }
+.is-mobile .ggi-lp .ggi-cell.is-video.is-selected > .ggi-grip { opacity: 1; }
+.is-mobile .ggi-lp .ggi-cell.is-video.is-playing > .ggi-grip { opacity: 0; pointer-events: none; }
 
 /* 题注：不撑宽，跟着图片宽度折行 */
 .ggi-cap { width: 0; min-width: 100%; margin-top: 0.45em; white-space: pre-line; text-align: center; font-size: var(--font-smaller, 0.875em); line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -34,7 +49,7 @@
 /* 并排、拼图整组的四个角：上面两个在第一行、下面两个在最后一行 */
 .ggi-row .ggi-imgs { position: relative; }
 .ggi-row .ggi-cell { flex: var(--ggi-grow, 1.5) 1 0; aspect-ratio: var(--ggi-ar, 1.5); overflow: visible; }
-.ggi-row .ggi-cell img { width: 100%; height: 100%; object-fit: cover; }
+.ggi-row .ggi-cell img, .ggi-row .ggi-cell video { width: 100%; height: 100%; object-fit: cover; }
 /* 拖过缝的：每张按自己的宽高比，高矮不一，底边对齐（题注都紧挨着图片下面那一排） */
 .ggi-imgs.has-cols { align-items: flex-end; }
 /* 多行拼图：每行和整块一样宽、各自等高，行与行之间和列之间一样的缝 */
@@ -115,6 +130,7 @@
 /* ---------- 拖动 ---------- */
 .ggi-ghost { position: fixed; left: 0; top: 0; z-index: var(--layer-dragged-item, 80); width: 120px; pointer-events: none; opacity: 0.85; border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-l); transform: translate(calc(var(--x) + 12px), calc(var(--y) + 12px)); }
 .ggi-ghost img { display: block; width: 100%; }
+.ggi-ghost-video { display: flex; align-items: center; justify-content: center; height: 68px; background: #000; color: #fff; }
 .ggi-drop-mark { position: fixed; left: var(--x); top: var(--y); width: var(--w); height: var(--h); z-index: var(--layer-dragged-item, 80); border-radius: 2px; background: var(--interactive-accent); pointer-events: none; }
 .ggi-drop-mark.is-bad { background: var(--text-error); }
 .ggi-drop-mark.is-hidden { display: none; }

@@ -3,10 +3,13 @@
  * 并排等高靠 CSS：每格 flex-grow 是宽高比（拖过列宽时是列宽比例），格子按 aspect-ratio 定高，图片 cover。
  * 多行拼图：每行一个 .ggi-imgs，都和整块一样宽，各行各自等高；整块最宽取各行上限里最小的（每张都不放大）。
  * 宽高比要等图片读出来才知道：先按 3:2 排，读到后改变量；读过的记在内存里，重画时不跳。
+ * 视频（Img.video）画成 <video controls>，宽高比按读到的画面尺寸（loadedmetadata）；格子里多一个小把手（.ggi-grip），
+ * 点画面是原生的播放、暂停，选中、拖动靠把手。
  */
 
 import { type App, Platform, TFile } from "obsidian";
 import { type Align, type Block, type Img, rowsOf } from "../core/blocks";
+import { t } from "../i18n";
 import { attachThumb } from "./thumbs";
 
 const ratios = new Map<string, number>();
@@ -137,6 +140,31 @@ function applyRow(row: HTMLElement, block: Block): void {
   else fig.style.removeProperty("--ggi-row-max");
 }
 
+/** 格子里的图片或视频元素 */
+export type Media = HTMLImageElement | HTMLVideoElement;
+export function mediaOf(cell: Element | null | undefined): Media | null {
+  return cell?.querySelector<Media>("img, video") ?? null;
+}
+
+/** 原始宽高（还没读出来是 0） */
+function natural(m: Media): [number, number] {
+  return m.instanceOf(HTMLVideoElement) ? [m.videoWidth, m.videoHeight] : [m.naturalWidth, m.naturalHeight];
+}
+
+/** 视频格子：小把手 + 播放状态（手机上播放时把手收起来） */
+function setupVideo(cell: HTMLElement, v: HTMLVideoElement): void {
+  cell.addClass("is-video");
+  v.controls = true;
+  v.preload = "metadata";
+  v.playsInline = true;
+  if (!cell.querySelector(":scope > .ggi-grip")) cell.createDiv({ cls: "ggi-grip", attr: { "aria-label": t.videoGrip } });
+  const sync = (): void => {
+    cell.toggleClass("is-playing", !v.paused && !v.ended);
+  };
+  for (const ev of ["play", "playing", "pause", "ended", "emptied"]) v.addEventListener(ev, sync);
+  sync();
+}
+
 export function renderBlock(root: HTMLElement, block: Block, opts: RenderOpts): void {
   root.empty();
   root.addClass("ggi-block");
@@ -187,10 +215,18 @@ export function renderBlock(root: HTMLElement, block: Block, opts: RenderOpts): 
       cell.createDiv({ cls: "ggi-missing", text: img.target });
     };
     const native = opts.reuse?.[i];
-    let el: HTMLImageElement | null = null;
+    let el: Media | null = null;
     if (native) {
       cell.appendChild(native);
-      el = native.instanceOf(HTMLImageElement) ? native : native.querySelector("img");
+      el = native.instanceOf(HTMLImageElement) ? native : mediaOf(native);
+    } else if (img.video) {
+      const src = imgSrc(opts.app, img, opts.sourcePath);
+      if (!src) {
+        missing();
+        cell.dataset.ratio = "1.5";
+        return;
+      }
+      el = cell.createEl("video", { attr: { src, draggable: "false" } });
     } else {
       const src = imgSrc(opts.app, img, opts.sourcePath);
       if (!src) {
@@ -202,7 +238,9 @@ export function renderBlock(root: HTMLElement, block: Block, opts: RenderOpts): 
       const file = imgFile(opts.app, img, opts.sourcePath);
       if (file && opts.thumbs) attachThumb(el, file, src);
     }
-    const watch = (im: HTMLImageElement): void => {
+    const watch = (im: Media): void => {
+      const video = im.instanceOf(HTMLVideoElement);
+      if (video) setupVideo(cell, im);
       // 阅读视图用的是 Obsidian 的图片元素：改过的图也换成带版本号的地址
       if (native) {
         const f = imgFile(opts.app, img, opts.sourcePath);
@@ -211,32 +249,33 @@ export function renderBlock(root: HTMLElement, block: Block, opts: RenderOpts): 
           if (want !== im.getAttribute("src") && /[?&]ggi=/.test(want)) im.setAttribute("src", want);
         }
       }
-      const key = ratioKey(im.src);
+      const key = ratioKey(im.currentSrc || im.src);
       const known = ratios.get(key);
       if (known) cell.dataset.ratio = String(known);
       const knownW = widths.get(key);
       if (knownW) cell.dataset.nw = String(knownW);
       const onLoad = (): void => {
-        if (!im.naturalWidth || !im.naturalHeight) return;
-        const ratio = im.naturalWidth / im.naturalHeight;
+        const [nw, nh] = natural(im);
+        if (!nw || !nh) return;
+        const ratio = nw / nh;
         ratios.set(key, ratio);
-        widths.set(key, im.naturalWidth);
+        widths.set(key, nw);
         cell.dataset.ratio = String(ratio);
-        cell.dataset.nw = String(im.naturalWidth);
+        cell.dataset.nw = String(nw);
         // 不管值变没变都重排：阅读视图里 Obsidian 的图片是后放进来的，上面先按缓存写好了宽高比，
         // 这时 renderBlock 末尾那次排版已经过去了，不重排就一直是默认的 1.5（正方形被裁成 3:2，也没有宽度上限）
         if (row) applyRow(imgs, block);
         root.dispatchEvent(new CustomEvent("ggi-loaded", { bubbles: true }));
       };
-      if (im.complete && im.naturalWidth) onLoad();
-      else im.addEventListener("load", onLoad, { once: true });
+      if (video ? im.readyState >= 1 : im.complete && im.naturalWidth) onLoad();
+      else im.addEventListener(video ? "loadedmetadata" : "load", onLoad, { once: true });
       if (!native) im.addEventListener("error", missing, { once: true });
     };
     if (el) watch(el);
     else if (native) {
       // Obsidian 的图片还没放进去（读文件是异步的）：等它出现
       const mo = new MutationObserver(() => {
-        const im = native.querySelector("img");
+        const im = mediaOf(native);
         if (!im) return;
         mo.disconnect();
         watch(im);

@@ -18,10 +18,17 @@ import { fileUrlSrc, imgFile, renderBlock } from "./render";
  * （对齐、加上或去掉注释）时，图片那一段原文没变，Obsidian 不重画它，排版就停在旧的样子。所以记下画的时候的排版，
  * 再显示时排版变了就整篇重画（见 main.ts 的 syncReading）
  */
+/**
+ * 阅读视图里要不要换成我们画的块：带注释的；还有写了尺寸的视频（原生视频不认 |300，不换就一直撑满整行）
+ */
+export function takesOver(b: Block): boolean {
+  return b.metaLine !== null || (!b.list && b.imgs.some((i) => i.video && (i.width !== undefined || i.height !== undefined)));
+}
+
 export function layoutSig(text: string): string {
   const ex = expandInline(text.split("\n"));
   return findBlocks(ex.lines)
-    .filter((b) => b.metaLine !== null)
+    .filter(takesOver)
     .map((b) => b.imgs.map((i) => i.raw).join("\u0001") + "\u0002" + (b.metaLine !== null ? ex.lines[b.metaLine] : ""))
     .join("\u0003");
 }
@@ -61,7 +68,7 @@ export function readingProcessor(host: ReadingHost) {
     }
     // 这一段里有图的块。块的几张图被空行隔成好几段时（Linter 之类的格式化工具，图片 #2）：
     // 第一张所在的那一段画整块（别的段里的图自己画），后面几段里属于它的图摘掉
-    const mine = blocks.filter((b) => b.metaLine !== null && b.start <= le && b.end - 1 >= ls);
+    const mine = blocks.filter((b) => takesOver(b) && b.start <= le && b.end - 1 >= ls);
     // 块引用（![[笔记#^id]]）：Obsidian 只给被引用的那一段，注释不在里面 → 回原笔记找整块
     if (mine.length === 0) return blocks.some((b) => b.imgs.some((i) => i.bid)) ? embedBlocks(host, el, ctx) : undefined;
     const p = el.querySelector(":scope > p");
@@ -236,7 +243,7 @@ async function embedBlocks(host: ReadingHost, el: HTMLElement, ctx: MarkdownPost
   if (!text) return;
   const ex = expandInline(text.split("\n"));
   const b = findBlocks(ex.lines).find(
-    (x) => x.metaLine !== null && !x.list && x.imgs.length === cands.length && x.imgs.every((im, k) => sameImage(host.app, cands[k], im, ctx.sourcePath)),
+    (x) => takesOver(x) && !x.list && x.imgs.length === cands.length && x.imgs.every((im, k) => sameImage(host.app, cands[k], im, ctx.sourcePath)),
   );
   if (!b) return;
   const p = cands[0].parentElement!;
@@ -249,7 +256,7 @@ async function exportBlocks(host: ReadingHost, el: HTMLElement, ctx: MarkdownPos
   const text = await noteText(host.app, ctx.sourcePath);
   if (!text) return;
   const blocks = findBlocks(expandInline(text.split("\n")).lines);
-  if (!blocks.some((b) => b.metaLine !== null)) return;
+  if (!blocks.some(takesOver)) return;
   const cands = Array.from(el.querySelectorAll<HTMLElement>("p > .internal-embed, p > img")).filter(
     (n) => !n.parentElement!.closest("blockquote, li, table, .callout") && aloneInLine(n),
   );
@@ -266,7 +273,7 @@ async function exportBlocks(host: ReadingHost, el: HTMLElement, ctx: MarkdownPos
       j = k + 1;
     }
     // 几张图可能被空行隔成了几段（Linter 之类的格式化工具）：整块放在第一段后面，别的段摘空就去掉
-    if (b.metaLine !== null) found.push({ b, nodes });
+    if (takesOver(b)) found.push({ b, nodes });
   }
   const paras = new Set<Element>();
   for (const { b, nodes } of found) {

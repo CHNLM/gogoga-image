@@ -197,3 +197,22 @@ test("题注写进替代文字：括号、竖线换掉，像尺寸或对齐的�
   assert.equal(altCaption("Right"), null);
   assert.equal(altCaption(""), "");
 });
+
+test("视频：认 mp4、webm、mov、mkv、ogv，宽度、对齐和图片一样，能和图片并排", () => {
+  for (const ext of ["mp4", "webm", "mov", "mkv", "ogv", "MP4"]) assert.equal(parseImgLine(`![[v.${ext}|300]]`)?.video, true, ext);
+  assert.equal(parseImgLine("![[v.mp4|300]]")?.width, 300);
+  assert.equal(parseImgLine("![[v.mp4|center|320x180]]")?.height, 180);
+  assert.equal(parseImgLine("![](<视频/有 空格.mov>)")?.video, true);
+  assert.equal(parseImgLine("![](https://x.com/a.mp4?t=1)")?.video, true);
+  assert.equal(parseImgLine("![](https://x.com/img?id=3)")?.video, undefined, "没扩展名的网络地址还当图片");
+  assert.equal(parseImgLine("![[a.png]]")?.video, undefined);
+  assert.equal(parseImgLine("![[v.avi]]"), null, "avi 不认（Obsidian 不能嵌入播放）");
+  assert.equal(parseImgLine("![[v.mp3]]"), null, "音频不管");
+  assert.equal(parseImgLine("- ![[v.mp4|200]]")?.prefix, "- ");
+  const row = findBlocks(L('![[a.png]]\n![[v.mp4]]\n<!-- gogoga-image: {"row":2} -->'));
+  assert.equal(row.length, 1);
+  assert.deepEqual(row[0].imgs.map((i) => !!i.video), [false, true]);
+  const w = parseImgLine("![[v.mp4|300]]")!;
+  assert.equal(setImgWidth(w, 420), "![[v.mp4|420]]");
+  assert.equal(setImgWidth(w, null), "![[v.mp4]]");
+});

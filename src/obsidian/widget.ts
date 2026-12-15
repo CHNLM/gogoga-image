@@ -12,7 +12,7 @@ import { arrange, joinRow, MAX_ROW, mergeNext, mergeNextIsRow, moveTo, newRow, n
 import { altCaption, blockId, MAX_GRID, placeBid, rowOfImg, rowsOf } from "../core/blocks";
 import { t } from "../i18n";
 import { type BlockPos, docLine, expanded, type Selected } from "./live-preview";
-import { defaultAlign, imgFile, imgSrc, isCaptionAlt } from "./render";
+import { defaultAlign, imgFile, imgSrc, isCaptionAlt, mediaOf } from "./render";
 import { AnnotateModal, type AnnotPrefs } from "./annotate-modal";
 import { EditModal, quickGray, quickInvert, quickRotate, savedNotice } from "./edit-modal";
 import { canEdit } from "./files";
@@ -69,7 +69,7 @@ export class WidgetHost {
     let index = 0;
     for (const b of findBlocks(docLines(view)))
       b.imgs.forEach((im, i) => {
-        const src = imgSrc(this.app, im, path);
+        const src = im.video ? null : imgSrc(this.app, im, path);
         if (!src) return;
         if (b.start === p.block.start && i === idx) index = items.length;
         items.push({ src, alt: im.alt });
@@ -196,6 +196,8 @@ export class WidgetHost {
     // 兼容的 mousedown 也拦住，不然编辑器会按指针再放一次光标、把选中清掉
     root.addEventListener("mousedown", (e) => {
       if ((e.target as HTMLElement).closest(".ggi-toolbar, .ggi-cap-input, .ggi-src")) return;
+      // 视频画面：不能 preventDefault，原生的播放条（播放、拖进度、音量）靠默认处理
+      if (onVideo(e.target as HTMLElement)) return void e.stopPropagation();
       e.preventDefault();
       e.stopPropagation();
     });
@@ -242,7 +244,7 @@ export class WidgetHost {
     const p = this.posOf(view, root);
     if (!p || p.block.imgs.length !== 1) return;
     const cell = root.querySelector<HTMLElement>(".ggi-cell");
-    const img = cell?.querySelector("img");
+    const img = mediaOf(cell);
     if (!cell || !img) return;
     e.preventDefault();
     e.stopPropagation();
@@ -340,6 +342,16 @@ export class WidgetHost {
     // 点空白也选中、工具条挡住上一行，没法从这里拖着多选）。题注在图片框里，点它还算选中
     if (isBlank(target)) return this.blankDown(view, root, p, e);
     const idx = this.cellIndex(target);
+    // 视频：点画面交给原生（播放、暂停、进度条、音量、全屏），选中、拖动靠角上的小把手
+    if (target.closest(".ggi-grip")) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.pointerType !== "touch") view.focus();
+      this.b.select(view, p, idx);
+      if (!p.block.list) this.maybeDrag(view, root, p, idx, e);
+      return;
+    }
+    if (onVideo(target)) return void e.stopPropagation();
     // 触屏：手指划动是滚动页面，抬起时没怎么动才算点了一下、选中
     if (e.pointerType === "touch") {
       const x0 = e.clientX;
@@ -384,12 +396,13 @@ export class WidgetHost {
     let ghost: HTMLElement | null = null;
     let mark: HTMLElement | null = null;
     let drop: Drop | null = null;
-    const img = root.querySelectorAll<HTMLElement>(".ggi-cell")[idx]?.querySelector("img");
+    const img = mediaOf(root.querySelectorAll<HTMLElement>(".ggi-cell")[idx]);
     const move = (ev: MouseEvent): void => {
       if (!ghost) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START) return;
         ghost = doc.body.createDiv({ cls: "ggi-ghost" });
-        if (img) ghost.appendChild(img.cloneNode() as HTMLElement);
+        if (img?.instanceOf(HTMLImageElement)) ghost.appendChild(img.cloneNode() as HTMLElement);
+        else if (img) setIcon(ghost.createDiv({ cls: "ggi-ghost-video" }), "film");
         mark = doc.body.createDiv({ cls: "ggi-drop-mark" });
         root.addClass("is-dragging");
       }
@@ -512,7 +525,7 @@ export class WidgetHost {
     e.stopPropagation();
     if (p.block.imgs.length > 1) return this.resizeRow(view, root, p, handle, e);
     const cell = root.querySelector<HTMLElement>(".ggi-cell");
-    const img = cell?.querySelector("img");
+    const img = mediaOf(cell);
     if (!cell || !img) return;
     const doc = root.ownerDocument;
     // 左右两条边、四个角（群友：多数软件拖角改大小，习惯了）。图片只存宽度、按比例缩放：
@@ -736,11 +749,11 @@ export class WidgetHost {
     const lines = (): string[] => docLines(view);
     // 原生「图片」一组
     if (el) m.addItem((i) => i.setSection("image").setTitle(obsidianText("interface.menu.copy-image", t.copyImage)).setIcon("lucide-copy").onClick(() => void copyImage(this.app, file, el)));
-    if (file) m.addItem((i) => i.setSection("image").setTitle(obsidianText("plugins.canvas.action-swap-file", t.swapImage)).setIcon("lucide-arrow-left-right").onClick(() => this.swap(view, img, sourcePath)));
+    if (file && !img.video) m.addItem((i) => i.setSection("image").setTitle(obsidianText("plugins.canvas.action-swap-file", t.swapImage)).setIcon("lucide-arrow-left-right").onClick(() => this.swap(view, img, sourcePath)));
     m.addItem((i) =>
       i
         .setSection("image")
-        .setTitle(obsidianText("editor.menu.remove-image", t.remove))
+        .setTitle(img.video ? t.removeVideo : obsidianText("editor.menu.remove-image", t.remove))
         .setIcon("lucide-image-minus")
         .onClick(() => this.removeAt(view, img)),
     );
@@ -780,7 +793,7 @@ export class WidgetHost {
     // 我们的
     if (el) m.addItem((i) => i.setSection("ggi-view").setTitle(t.view).setIcon("maximize-2").onClick(() => openImageViewer(el, "ggi-lightbox", t.closeImage, undefined, this.gallery(view, p, idx))));
     m.addItem((i) => i.setSection("ggi-view").setTitle(t.showSource).setIcon("code").onClick(() => this.showSource(view, p)));
-    if (file)
+    if (file && !img.video)
       m.addItem((i) =>
         i
           .setSection("ggi-view")
@@ -793,7 +806,7 @@ export class WidgetHost {
     if (web) {
       m.addItem((i) => i.setSection("ggi-view").setTitle(t.copyImageLink).setIcon("link").onClick(() => void navigator.clipboard.writeText(web).then(() => new Notice(t.copied))));
       const note = this.app.vault.getFileByPath(sourcePath);
-      if (note) m.addItem((i) => i.setSection("ggi-edit").setTitle(t.downloadImage).setIcon("download").onClick(() => void this.localizeOne(note, web)));
+      if (note && !img.video) m.addItem((i) => i.setSection("ggi-edit").setTitle(t.downloadImage).setIcon("download").onClick(() => void this.localizeOne(note, web)));
     }
     m.addItem((i) =>
       i
@@ -856,7 +869,7 @@ export class WidgetHost {
             ),
         );
     }
-    if (!p.block.list)
+    if (!p.block.list && !p.block.imgs.some((x) => x.video))
       m.addItem((i) =>
         i
           .setSection("ggi-layout")
@@ -1425,6 +1438,11 @@ function linkPath(img: { kind: string; target: string }): string {
 }
 
 /** 点的是图片块里图片框外面的空白（单图左右两边、并排整块的外边） */
+/** 按在视频画面（含原生播放条）上：交给浏览器，不选中、不拖 */
+function onVideo(el: HTMLElement): boolean {
+  return el.instanceOf(HTMLVideoElement) && !!el.closest(".ggi-cell");
+}
+
 function isBlank(el: HTMLElement): boolean {
   return !!el.closest(".ggi-lp") && !el.closest(".ggi-figure, .ggi-insert, .ggi-toolbar, .ggi-handle, .ggi-gap, .ggi-src, .ggi-cap-input");
 }

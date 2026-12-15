@@ -9,6 +9,9 @@
  * 多行拼图：rows 写每行几张（每行 1～4 张，加起来等于 row），如 {"row":5,"rows":[2,3]}；cols、caps 还是每张图一个，按顺序。
  * 没被注释管到的图片行各自是一块（原样显示）。注释坏了、上面没有图片，就当它不存在。
  *
+ * 视频（`![[a.mp4|300]]`，扩展名是 Obsidian 能嵌入播放的几种）也认，Img.video 为真：排版（宽度、对齐、环绕、并排、题注）和图片一样，
+ * 裁剪、标注、转格式这些只对图片的功能调用方按 video 跳过。
+ *
  * 列表项里只有一张图（`- ![[a.png|300]]`、`  1. ![](a.png)`）也认，算「列表图」：只能改宽度、裁剪标注这些，
  * 不管注释（对齐、环绕、题注、并排要在图片下面写一行注释，写进列表会打断列表，脑图笔记里列表就是节点）。
  */
@@ -55,6 +58,8 @@ export interface Img {
   align?: Align;
   /** 列表图：行首的列表记号连同缩进（如「  - 」「1. 」）；顶格的图没有 */
   prefix?: string;
+  /** 视频（mp4、webm 这些）：只排版，不裁剪、标注、转格式 */
+  video?: boolean;
   /** 行尾的块 id（` ^id`）：Obsidian 只认段落最后一行的，整块共用一个，始终放在块的最后一张图上（见 placeBid） */
   bid?: string;
 }
@@ -112,6 +117,13 @@ export function rowOfImg(rows: number[], i: number): { r: number; first: number 
 }
 const META_RE = /^<!-- gogoga-image:\s*(\{.*\})\s*-->\s*$/;
 const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|tiff?)$/i;
+/** Obsidian 能嵌入播放的视频（和它的 embedRegistry 一致） */
+const VIDEO_EXT = /\.(mp4|webm|ogv|mov|mkv)$/i;
+
+/** 这个路径是不是视频 */
+export function isVideoPath(path: string): boolean {
+  return VIDEO_EXT.test(path);
+}
 const SIZE_RE = /^\s*(\d{1,5})(?:\s*x\s*(\d{1,5}))?\s*$/;
 const ALIGNS: Align[] = ["left", "center", "right"];
 
@@ -194,20 +206,22 @@ function parseLink(t: string, text: string, line: number): Img | null {
   if (w) {
     const target = w[1].trim();
     const path = target.split("#")[0];
-    if (!IMG_EXT.test(path)) return null;
+    const video = VIDEO_EXT.test(path);
+    if (!video && !IMG_EXT.test(path)) return null;
     const parts = w[2] ? w[2].slice(1).split("|") : [];
-    return { line, raw: text, kind: "wiki", target, ...readParams(parts) };
+    return { line, raw: text, kind: "wiki", target, ...readParams(parts), ...(video ? { video } : {}) };
   }
   const m = MD_RE.exec(t);
   if (m) {
     let url = m[2];
     if (url.startsWith("<")) url = url.slice(1, -1);
     const bare = url.split(/[?#]/)[0];
-    // 本地图片要看扩展名；网络图片很多没扩展名（带参数的 CDN 地址），一律算
-    if (!/^https?:\/\//i.test(url) && !IMG_EXT.test(decodeSafe(bare))) return null;
+    // 本地图片要看扩展名；网络图片很多没扩展名（带参数的 CDN 地址），一律算（扩展名是视频的算视频）
+    const video = VIDEO_EXT.test(decodeSafe(bare));
+    if (!video && !/^https?:\/\//i.test(url) && !IMG_EXT.test(decodeSafe(bare))) return null;
     const [first, ...rest] = m[1].split("|");
     const p = readParams(rest);
-    return { line, raw: text, kind: "md", target: url, ...p, alt: [first, p.alt].filter((x) => x).join("|") };
+    return { line, raw: text, kind: "md", target: url, ...p, alt: [first, p.alt].filter((x) => x).join("|"), ...(video ? { video } : {}) };
   }
   return null;
 }

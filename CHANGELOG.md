@@ -4,6 +4,11 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-16
+
+### Improved
+- Clicking an image in Reading view now opens it in View image (#15): zoom, drag, and step through the note's other images with the arrows, instead of Obsidian's built-in zoom. It follows the **Show layout in Reading view and PDF export** setting; turn that off to get Obsidian's default back. Images inside links still follow the link, and clicks with ⌘/Ctrl or other modifier keys, embeds in canvases, and images in tables and mind maps are left alone.
+
 ## [0.30.0] - 2026-12-15
 
 ### Added
@@ -343,7 +348,8 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Clean up unused images: review a list (thumbnail, path, size) first, then move the ones you tick to the trash per Obsidian's deletion setting. Images used in canvases, mentioned by file name in a note's text, or kept as the original of an annotated image are never listed.
 - Large image thumbnails: in Live Preview, large images far from the screen show a thumbnail and switch to the original as you scroll near; thumbnails live in the plugin's own cache folder, never in your notes or attachments.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.30.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.31.0...HEAD
+[0.31.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.30.0...0.31.0
 [0.30.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...0.30.0
 [0.29.2]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...0.29.2
 [0.29.1]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.0...0.29.1

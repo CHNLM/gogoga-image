@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.31.0",
+  "date": "2026-12-16",
+  "zh": "### 改进\n- 阅读视图里单击图片用「看大图」打开（#15）：能缩放、拖动，左右切到这篇笔记里的其它图，替代 Obsidian 自带的点图放大。跟着设置「阅读视图、导出 PDF 时显示排版」走，关掉就恢复 Obsidian 原样。图片包在链接里时照旧打开链接；按着 ⌘/Ctrl 等修饰键点、白板里的嵌入、表格和脑图里的图不受影响。",
+  "en": "### Improved\n- Clicking an image in Reading view now opens it in View image (#15): zoom, drag, and step through the note's other images with the arrows, instead of Obsidian's built-in zoom. It follows the **Show layout in Reading view and PDF export** setting; turn that off to get Obsidian's default back. Images inside links still follow the link, and clicks with ⌘/Ctrl or other modifier keys, embeds in canvases, and images in tables and mind maps are left alone."
+ },
+ {
   "version": "0.30.0",
   "date": "2026-12-15",
   "zh": "### 新增\n- 视频也能像图片一样排版（群友反馈）：`![[视频.mp4]]` 拖四个角调大小，宽度写进链接（`|300`）；对齐、文字环绕、题注、并排都和图片一样，视频和图片也能排在同一行。支持 mp4、webm、mov、mkv、ogv。点画面照常播放、暂停、拖进度条；要选中或挪位置，按住右上角的小把手。手机上这个把手在视频停着时淡淡地显示，播放时收起来，不挡画面。阅读视图里也按设好的宽度显示。裁剪、标注这些只对图片的功能，视频上不出现。开着 Media Extended 时，视频照旧由它的播放器显示，图片照常排版。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-13",
   "zh": "### 新增\n- 题注能换行（B 站用户反馈）：编辑题注时按 Shift+Enter 换行，回车保存，图片下面按行显示。并排里每张图自己的题注也一样。开着「把替代文字当题注」时，带换行的题注存在排版注释里（链接里放不下换行），不带换行的照旧写进链接。",
   "en": "### Added\n- Captions can have line breaks (Bilibili feedback): press Shift+Enter while editing a caption for a new line, Enter to save, and the caption shows line by line under the image. Each image's own caption in a row works the same. With \"Use alt text as caption\" on, a caption with line breaks is kept in the layout comment (a link can't hold a line break); one without stays in the link as before."
- },
- {
-  "version": "0.24.0",
-  "date": "2026-12-12",
-  "zh": "### 新增\n- 笔记改名或挪到别的文件夹时，附件跟着走（B 站用户反馈，想用它替代 Attachment Management）：按命名模板起的图片名换成新笔记名，保存位置跟笔记有关的（`./assets/{笔记名}` 这类，或 Obsidian 的附件位置是「当前文件所在文件夹」下的）挪到新位置，笔记里的链接跟着改，挪空的旧文件夹删掉，改完提示一次。只动只被这篇笔记引用的附件：手动起的名字不改名，别的笔记、白板也在用的不动。关掉「粘贴、拖入图片时按模板命名」就不管，交给别的附件插件。",
-  "en": "### Added\n- Attachments follow their note when it is renamed or moved to another folder (Bilibili feedback, to replace Attachment Management): images named from the naming template take the new note name, attachments whose save location depends on the note (such as `./assets/{note}`, or Obsidian's attachment location under the note's folder) move to the new place, links in the note follow, emptied old folders are removed, and a notice says how many changed. Only attachments used by that note alone are touched: names you chose yourself keep their name, and images also used by other notes or canvases stay put. With \"Name pasted and dropped images with a template\" off, nothing happens, so another attachment plugin can do it."
  }
 ];

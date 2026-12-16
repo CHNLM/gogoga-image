@@ -201,8 +201,8 @@ export default class GogogaImage extends Plugin {
     const readingMenu = readingMenuHandler({ app: this.app, enabled: () => this.settings.reading, widgets: host });
     this.registerDomEvent(activeDocument, "contextmenu", readingMenu, true);
     this.registerEvent(this.app.workspace.on("window-open", (w) => this.registerDomEvent(w.doc, "contextmenu", readingMenu, true)));
-    // 悬停预览、图片标签页里点图片看大图（#5）
-    const clickView = clickViewHandler();
+    // 悬停预览、图片标签页里点图片看大图（#5）；阅读视图正文里单击图片也用看大图（#15，跟设置 reading）
+    const clickView = clickViewHandler({ app: this.app, reading: () => this.settings.reading });
     this.registerDomEvent(activeDocument, "click", clickView, true);
     this.registerEvent(this.app.workspace.on("window-open", (w) => this.registerDomEvent(w.doc, "click", clickView, true)));
     // 别的插件（gogoga Table 格子里粘图）调这个，按图片插件的命名、格式设置存

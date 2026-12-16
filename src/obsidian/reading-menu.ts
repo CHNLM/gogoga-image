@@ -27,8 +27,8 @@ export interface ReadingMenuHost {
   widgets: WidgetHost;
 }
 
-/** 右键落在阅读视图的哪张图上：图、所在的 Markdown 视图；不是就 null */
-function hit(app: App, e: MouseEvent): { img: HTMLImageElement; view: MarkdownView } | null {
+/** 右键 / 单击落在阅读视图的哪张图上：图、所在的 Markdown 视图；不是就 null */
+export function hit(app: App, e: MouseEvent): { img: HTMLImageElement; view: MarkdownView } | null {
   const img = (e.target as HTMLElement | null)?.closest?.("img");
   if (!img?.instanceOf(HTMLImageElement)) return null;
   const preview = img.closest(".markdown-reading-view .markdown-preview-view");
@@ -63,7 +63,7 @@ function webUrl(img: HTMLImageElement): string | null {
 }
 
 /** 看大图的一组：这个阅读视图里正文的图片，按页面顺序 */
-function galleryOf(view: MarkdownView, img: HTMLImageElement): Gallery {
+export function galleryOf(view: MarkdownView, img: HTMLImageElement): Gallery {
   const all = Array.from(view.containerEl.querySelectorAll<HTMLImageElement>(".markdown-reading-view .markdown-preview-view img")).filter(
     (x) => !x.closest(".callout-icon, .ggi-toolbar") && (x.getAttribute("src") || "") !== "",
   );

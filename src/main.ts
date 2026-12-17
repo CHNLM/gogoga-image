@@ -45,6 +45,8 @@ interface Settings {
   centerDefault: boolean;
   paste: boolean;
   template: string;
+  /** 粘贴、拖入时按这个模板写题注（#17）；空 = 不写 */
+  captionTemplate: string;
   conflictCheck: boolean;
   conflictIgnored: string[];
   annotColor: string;
@@ -82,6 +84,7 @@ const DEFAULTS: Settings = {
   centerDefault: false,
   paste: true,
   template: DEFAULT_TEMPLATE,
+  captionTemplate: "",
   conflictCheck: true,
   conflictIgnored: [],
   annotColor: "#e5373b",
@@ -183,6 +186,8 @@ export default class GogogaImage extends Plugin {
       app: this.app,
       enabled: () => this.settings.paste,
       template: () => this.settings.template,
+      caption: () => this.settings.captionTemplate,
+      captionAlt: () => this.settings.captionAlt,
       localize: () => this.settings.localize,
       convert: () => this.convertOpts(),
       folder: () => this.settings.folder,
@@ -594,6 +599,18 @@ class ImageSettingTab extends PluginSettingTab {
           .setValue(s.template)
           .onChange(async (v) => {
             s.template = v.trim() || DEFAULT_TEMPLATE;
+            await this.plugin.saveData(s);
+          }),
+      );
+    new Setting(el)
+      .setName(t.settingsCaptionTemplate)
+      .setDesc(t.settingsCaptionTemplateDesc)
+      .addText((tx) =>
+        tx
+          .setPlaceholder(t.settingsCaptionTemplatePlaceholder)
+          .setValue(s.captionTemplate)
+          .onChange(async (v) => {
+            s.captionTemplate = v.trim();
             await this.plugin.saveData(s);
           }),
       );

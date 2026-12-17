@@ -171,6 +171,16 @@ export function altCaption(text: string): string | null {
   return v;
 }
 
+/** 题注的文字（题注框里填的、题注模板拼出来的）：每行去掉首尾空白，开头结尾的空行去掉，中间的空行留一行 */
+export function captionText(s: string): string {
+  return s
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 const WIKI_RE = /^!\[\[([^\]|]+)((?:\|[^\]]*)?)\]\]$/;
 const MD_RE = /^!\[([^\]]*)\]\((<[^>]+>|[^\s)]+)(\s+"[^"]*")?\)$/;
 /**
@@ -303,7 +313,7 @@ export function writeMeta(meta: Meta): string | null {
 }
 
 /** 哪些行在代码块、公式块、文件头属性里（这些地方的「图片」不是图片） */
-function skipMask(lines: string[]): boolean[] {
+export function skipMask(lines: string[]): boolean[] {
   const skip = new Array<boolean>(lines.length).fill(false);
   let i = 0;
   if (lines[0]?.trim() === "---") {

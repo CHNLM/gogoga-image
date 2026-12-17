@@ -9,7 +9,7 @@ import { type App, editorInfoField, FuzzySuggestModal, Menu, Notice, setIcon, se
 import { type Align, editMeta, applyEdits, findBlocks, toExpanded, type Img, parseImgLine, renderImg, retargetImg, setImgWidth, type Wrap } from "../core/blocks";
 import { type Gallery, openImageViewer } from "../shared/image-viewer";
 import { arrange, joinRow, MAX_ROW, mergeNext, mergeNextIsRow, moveTo, newRow, nextMergeable, removeImg, type Side, splitOut, type Where } from "../core/ops";
-import { altCaption, blockId, MAX_GRID, placeBid, rowOfImg, rowsOf } from "../core/blocks";
+import { altCaption, blockId, captionText, MAX_GRID, placeBid, rowOfImg, rowsOf } from "../core/blocks";
 import { t } from "../i18n";
 import { type BlockPos, docLine, expanded, type Selected } from "./live-preview";
 import { defaultAlign, imgFile, imgSrc, isCaptionAlt, mediaOf } from "./render";
@@ -1445,14 +1445,4 @@ function onVideo(el: HTMLElement): boolean {
 
 function isBlank(el: HTMLElement): boolean {
   return !!el.closest(".ggi-lp") && !el.closest(".ggi-figure, .ggi-insert, .ggi-toolbar, .ggi-handle, .ggi-gap, .ggi-src, .ggi-cap-input");
-}
-
-/** 题注框里的文字：每行去掉首尾空白，开头结尾的空行去掉，中间的空行留一行 */
-export function captionText(s: string): string {
-  return s
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
 }

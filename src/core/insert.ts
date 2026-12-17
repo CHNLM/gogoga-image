@@ -3,12 +3,14 @@
  * 2～4 张排成一行并排；更多的排成一块多行拼图（每行最多 4 张，尽量平均）。题注是整块的。
  */
 
-import { type Align, chunkRows, expandInline, findBlocks, lastLine, MAX_GRID, type Meta, parseImgLine, placeBid, renderImg, type Wrap, writeMeta } from "./blocks";
+import { type Align, altCaption, captionText, chunkRows, expandInline, findBlocks, lastLine, MAX_GRID, type Meta, parseImgLine, placeBid, renderImg, type Wrap, writeMeta } from "./blocks";
 
 export interface InsertOpts {
   a?: Align;
   wrap?: Wrap;
   cap?: string;
+  /** 每张图各自的题注（粘贴时按题注模板拼的，和图片一样多） */
+  caps?: string[];
 }
 
 export const ROW_MAX = 4;
@@ -31,24 +33,47 @@ export function buildInsert(links: string[], o: InsertOpts): string[] {
     const meta: Meta = n >= 2 ? { row: n, a: o.a } : { a: o.a };
     if (n > ROW_MAX) meta.rows = chunkRows(n);
     if (i + MAX_GRID >= links.length) meta.cap = cap;
+    const own = o.caps?.slice(i, i + MAX_GRID);
+    if (own && n >= 2) meta.caps = own;
+    else if (own) meta.cap = own[0] || meta.cap;
     const m = writeMeta(meta);
     if (m) out.push(m);
   }
   return out;
 }
 
+/** 粘贴时按题注模板拼好的题注（#17） */
+export interface PasteCaps {
+  /** 每张图的题注，空的就是不写 */
+  caps: string[];
+  /** 「把替代文字当题注」开着：单张图的题注写进替代文字，和题注框一样 */
+  alt: boolean;
+}
+
+/** 单张图写上题注，规则同题注框（widget.ts 的 editCaption） */
+function captioned(link: string, cap: string, alt: boolean): string[] {
+  const v = captionText(cap);
+  const img = v ? parseImgLine(link) : null;
+  if (!img) return [link];
+  const a = alt && !v.includes("\n") ? altCaption(v) : null;
+  if (a !== null) return [renderImg({ ...img, alt: a })];
+  return [link, writeMeta({ cap: v })!];
+}
+
 /**
  * 粘贴、拖入的几张图写成哪几行：设了显示宽度就写进链接（|宽度；给数组就是每张各自的，0 = 这张不写）；
- * row 时两张以上并排（同 buildInsert，一行最多 4 张），否则每张一行。
+ * row 时两张以上并排（同 buildInsert，一行最多 4 张），否则每张一行。caps 是每张图的题注。
  */
-export function pastedLines(links: string[], o: { width: number | number[]; row: boolean }): string[] {
+export function pastedLines(links: string[], o: { width: number | number[]; row: boolean; caps?: PasteCaps }): string[] {
   const sized = links.map((l, i) => {
     const width = Array.isArray(o.width) ? (o.width[i] ?? 0) : o.width;
     if (width <= 0) return l;
     const img = parseImgLine(l);
     return img ? renderImg({ ...img, width, height: undefined }) : l;
   });
-  return o.row && sized.length >= 2 ? buildInsert(sized, {}) : sized;
+  if (o.row && sized.length >= 2) return buildInsert(sized, { caps: o.caps?.caps });
+  const c = o.caps;
+  return c ? sized.flatMap((l, i) => captioned(l, c.caps[i] ?? "", c.alt)) : sized;
 }
 
 /**
@@ -56,9 +81,10 @@ export function pastedLines(links: string[], o: { width: number | number[]; row:
  * 光标在一块图片的最后一行末尾（刚粘完图就停在这里），或在紧挨着它下面的空行上：返回把这块改写成什么。
  * 一行满 4 张再粘就另起一行（成多行拼图），一块最多 MAX_GRID 张；环绕的、列表图、同一行写的几张不并。
  * last：刚粘完、笔记和光标都没动过时，刚粘的那块最后一行（实时预览里光标会被挪出块）。
+ * caps 是新粘的这几张的题注，原来几张的题注留在原位。
  * 不并返回 null。行号都是原文的（from～to 两行都含）。
  */
-export function joinPasted(real: string[], line: number, ch: number, links: string[], last?: number): { from: number; to: number; lines: string[] } | null {
+export function joinPasted(real: string[], line: number, ch: number, links: string[], last?: number, caps?: PasteCaps): { from: number; to: number; lines: string[] } | null {
   if (links.length === 0 || line < 0 || line >= real.length) return null;
   const cur = real[line];
   let target: number;
@@ -87,8 +113,12 @@ export function joinPasted(real: string[], line: number, ch: number, links: stri
   if (n0 === 1 && meta.cap) {
     meta.caps = [meta.cap];
     delete meta.cap;
+  } else if (n0 === 1 && caps?.alt && b.imgs[0].alt) {
+    // 写在替代文字里的题注并排后不显示：抄一份到这张图自己那一格
+    meta.caps = [b.imgs[0].alt];
   }
-  if (meta.caps) meta.caps = [...meta.caps, ...links.map(() => "")];
+  const added = links.map((_l, i) => captionText(caps?.caps[i] ?? ""));
+  if (meta.caps || added.some((c) => c)) meta.caps = [...(meta.caps ?? b.imgs.map(() => "")), ...added];
   meta.row = n;
   if (rows.length > 1) meta.rows = rows;
   else delete meta.rows;

@@ -108,7 +108,7 @@ function buildMenu(host: ReadingMenuHost, img: HTMLImageElement, view: MarkdownV
   const web = file ? null : webUrl(img);
 
   m.addItem((i) => i.setSection("image").setTitle(obsidianText("interface.menu.copy-image", t.copyImage)).setIcon("lucide-copy").onClick(() => void copyImage(app, file, img)));
-  m.addItem((i) => i.setSection("ggi-view").setTitle(t.view).setIcon("maximize-2").onClick(() => openImageViewer(img, "ggi-lightbox", t.closeImage, undefined, galleryOf(view, img))));
+  m.addItem((i) => i.setSection("ggi-view").setTitle(t.view).setIcon("maximize-2").onClick(() => openImageViewer(img, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView }, undefined, galleryOf(view, img))));
   if (file)
     m.addItem((i) =>
       i

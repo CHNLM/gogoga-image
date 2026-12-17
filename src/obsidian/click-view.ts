@@ -35,7 +35,7 @@ export function clickViewHandler(host: ClickViewHost): (e: MouseEvent) => void {
     if (inPopover || inTab) {
       e.preventDefault();
       e.stopPropagation();
-      openImageViewer(img, "ggi-lightbox", t.closeImage);
+      openImageViewer(img, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView });
       return;
     }
     if (!host.reading() || img.closest(READING_SKIP)) return;
@@ -43,6 +43,6 @@ export function clickViewHandler(host: ClickViewHost): (e: MouseEvent) => void {
     if (!h) return;
     e.preventDefault();
     e.stopPropagation();
-    openImageViewer(img, "ggi-lightbox", t.closeImage, undefined, galleryOf(h.view, img));
+    openImageViewer(img, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView }, undefined, galleryOf(h.view, img));
   };
 }

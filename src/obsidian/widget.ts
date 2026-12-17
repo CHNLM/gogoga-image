@@ -219,7 +219,7 @@ export class WidgetHost {
       if (!img || (e.target as HTMLElement).closest(".ggi-toolbar, .ggi-handle, .ggi-gap, .ggi-cap-input, .ggi-src")) return;
       e.preventDefault();
       const p = this.posOf(view, root);
-      openImageViewer(img, "ggi-lightbox", t.closeImage, undefined, p ? this.gallery(view, p, this.cellIndex(e.target as HTMLElement)) : undefined);
+      openImageViewer(img, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView }, undefined, p ? this.gallery(view, p, this.cellIndex(e.target as HTMLElement)) : undefined);
     });
     root.addEventListener("contextmenu", (e) => {
       const p = this.posOf(view, root);
@@ -791,7 +791,7 @@ export class WidgetHost {
       );
     }
     // 我们的
-    if (el) m.addItem((i) => i.setSection("ggi-view").setTitle(t.view).setIcon("maximize-2").onClick(() => openImageViewer(el, "ggi-lightbox", t.closeImage, undefined, this.gallery(view, p, idx))));
+    if (el) m.addItem((i) => i.setSection("ggi-view").setTitle(t.view).setIcon("maximize-2").onClick(() => openImageViewer(el, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView }, undefined, this.gallery(view, p, idx))));
     m.addItem((i) => i.setSection("ggi-view").setTitle(t.showSource).setIcon("code").onClick(() => this.showSource(view, p)));
     if (file && !img.video)
       m.addItem((i) =>

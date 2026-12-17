@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.32.0",
+  "date": "2026-12-17",
+  "zh": "### 新增\n- 看大图时能临时旋转（#16）：右上角关闭按钮左边多了旋转按钮，点一下顺时针转 90°，转过以后照样能缩放、拖动。只是看的时候转，不改图片文件；切到别的图或关掉就恢复。\n\n### 改进\n- 手机和平板上看大图（#16）：左右切换的箭头移到底部、「3 / 7」的两边，不再压在图片上；图片会让开底部这一条。正在打字时打开大图，会先收起键盘和编辑工具条，免得盖住箭头。\n- 看大图时，在按钮上按下、挪到按钮外面再松手，不会再把大图关掉。\n- 手机上看大图的关闭按钮大了一圈，更好点。",
+  "en": "### Added\n- Rotate an image while viewing it large (#16): a new button to the left of the close button turns it 90° clockwise per click, and you can still zoom and drag it afterwards. This only affects the current view: the image file isn't changed, and the rotation resets when you switch images or close the viewer.\n\n### Improved\n- Viewing images large on phones and tablets (#16): the previous / next arrows are now at the bottom, on either side of \"3 / 7\", so they no longer sit on top of the image, and the image stays clear of that strip. If you were typing when you opened the image, the keyboard and editing toolbar are put away first so they don't cover the arrows.\n- Pressing a button in the image viewer and releasing outside it no longer closes the viewer.\n- The viewer's close button is larger on phones and tablets, so it's easier to tap."
+ },
+ {
   "version": "0.31.0",
   "date": "2026-12-16",
   "zh": "### 改进\n- 阅读视图里单击图片用「看大图」打开（#15）：能缩放、拖动，左右切到这篇笔记里的其它图，替代 Obsidian 自带的点图放大。跟着设置「阅读视图、导出 PDF 时显示排版」走，关掉就恢复 Obsidian 原样。图片包在链接里时照旧打开链接；按着 ⌘/Ctrl 等修饰键点、白板里的嵌入、表格和脑图里的图不受影响。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-13",
   "zh": "### 新增\n- 设置「题注字号」（B 站用户反馈）：图片下面的题注可以比正文小一号（默认）、和正文一样，或大一号、大两号，实时预览、阅读视图、导出 PDF 都跟着变。",
   "en": "### Added\n- A \"Caption size\" setting (Bilibili feedback): captions under images can be a size smaller than body text (the default), the same size, or one or two sizes larger, in Live Preview, Reading view and PDF export."
- },
- {
-  "version": "0.25.0",
-  "date": "2026-12-13",
-  "zh": "### 新增\n- 题注能换行（B 站用户反馈）：编辑题注时按 Shift+Enter 换行，回车保存，图片下面按行显示。并排里每张图自己的题注也一样。开着「把替代文字当题注」时，带换行的题注存在排版注释里（链接里放不下换行），不带换行的照旧写进链接。",
-  "en": "### Added\n- Captions can have line breaks (Bilibili feedback): press Shift+Enter while editing a caption for a new line, Enter to save, and the caption shows line by line under the image. Each image's own caption in a row works the same. With \"Use alt text as caption\" on, a caption with line breaks is kept in the layout comment (a link can't hold a line break); one without stays in the link as before."
  }
 ];

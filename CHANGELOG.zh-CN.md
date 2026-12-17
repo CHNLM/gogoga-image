@@ -4,6 +4,16 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-17
+
+### 新增
+- 看大图时能临时旋转（#16）：右上角关闭按钮左边多了旋转按钮，点一下顺时针转 90°，转过以后照样能缩放、拖动。只是看的时候转，不改图片文件；切到别的图或关掉就恢复。
+
+### 改进
+- 手机和平板上看大图（#16）：左右切换的箭头移到底部、「3 / 7」的两边，不再压在图片上；图片会让开底部这一条。正在打字时打开大图，会先收起键盘和编辑工具条，免得盖住箭头。
+- 看大图时，在按钮上按下、挪到按钮外面再松手，不会再把大图关掉。
+- 手机上看大图的关闭按钮大了一圈，更好点。
+
 ## [0.31.0] - 2026-12-16
 
 ### 改进
@@ -348,7 +358,8 @@ gogoga Image 的所有重要改动都记在这里。格式参照 [Keep a Changel
 - 清理未引用的图片：先列清单（缩略图、路径、大小），勾选后按 Obsidian 的删除设置移到回收站；白板里用到的、原文提到文件名的、标注图的原图都不会列出来。
 - 大图缩略图：实时预览里离屏幕远的大图先显示缩略图，滚到附近换原图；缩略图存在插件自己的缓存目录，不进笔记和附件夹。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.31.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.32.0...HEAD
+[0.32.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.31.0...0.32.0
 [0.31.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.30.0...0.31.0
 [0.30.0]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.2...0.30.0
 [0.29.2]: https://github.com/JackWeiGogoga/gogoga-image/compare/0.29.1...0.29.2

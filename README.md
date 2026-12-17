@@ -92,7 +92,7 @@ Every feature is described in detail below; open a category to read it.
 
 - **Delete, copy**: Backspace / Delete removes the selected image (only that one in a row); ⌘C / ⌘X copy or cut it together with its layout, and pasting elsewhere keeps the layout. Backspace at the start of the line after an image, or Delete at the end of the line before it, first selects the image instead of joining it with the text.
 - **Undo**: each layout change is one step; ⌘Z undoes it.
-- **Right-click menu** (also under "More" in the toolbar): view, copy image, show source, copy Markdown, open in new tab, open in default app, show in folder, take out of row, delete. Double-click an image to view it large.
+- **Right-click menu** (also under "More" in the toolbar): view, copy image, show source, copy Markdown, open in new tab, open in default app, show in folder, take out of row, delete. Double-click an image to view it large; you can rotate it there temporarily without changing the file.
 - **Show source**: "Show source" in the toolbar (or the right-click menu). The block turns into a text box showing the image line and the comment line below it, editable in place; Esc or clicking elsewhere closes it and writes changes back (⌘Z undoes them).
 
 </details>

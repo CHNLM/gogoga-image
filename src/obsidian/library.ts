@@ -540,7 +540,7 @@ export class LibraryView extends ItemView {
     if (this.isOther(f)) return void this.openFile(f);
     const items = this.list.map((x) => ({ src: this.srcOf(x), alt: x.name }));
     const img = createEl("img", { attr: { src: this.srcOf(f), alt: f.name } });
-    openImageViewer(img, "ggi-lightbox", t.closeImage, undefined, { items, index: Math.max(0, this.list.indexOf(f)) });
+    openImageViewer(img, "ggi-lightbox", { close: t.closeImage, rotate: t.rotateView }, undefined, { items, index: Math.max(0, this.list.indexOf(f)) });
   }
 
   private renderDetail(): void {

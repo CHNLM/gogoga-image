@@ -10,7 +10,7 @@
 import { type App, Modal, normalizePath, Notice, Setting, TFile, TFolder } from "obsidian";
 import { canProcess, type ConvertOpts, type LimitMode, type Recolor, type Target } from "../core/convert";
 import { readPngText } from "../core/png-meta";
-import { DEFAULT_TEMPLATE, findSame, matchesTemplate, pickName } from "../core/naming";
+import { DEFAULT_TEMPLATE, findSame, matchesTemplate, noteTitle, pickName } from "../core/naming";
 import { decodeMdPath, findLinks, parseRef } from "../core/relink";
 import { META_KEY } from "../core/shapes";
 import { t } from "../i18n";
@@ -114,7 +114,7 @@ export async function renameOne(app: App, f: TFile, template: string, prefer?: T
   const tpl = template.trim() || DEFAULT_TEMPLATE;
   const note = ownerNote(app, f, prefer, inPrefer);
   if (!note && /\{(笔记名|note)\}/i.test(tpl)) return false;
-  const noteName = note?.basename ?? "";
+  const noteName = noteTitle(note?.basename ?? "");
   const folder = folderOf(f.path);
   const at = (b: string) => normalizePath(folder ? `${folder}/${b}.${f.extension}` : `${b}.${f.extension}`);
   const bytes = /\{md5/i.test(tpl) ? new Uint8Array(await app.vault.readBinary(f)) : undefined;

@@ -6,13 +6,14 @@
 
 import { type App, type Editor, type MarkdownFileInfo, MarkdownView, Notice, requestUrl, TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { extOfMime, findSame, hasInput, pickName, renderFolder, renderName } from "../core/naming";
+import { extOfMime, findSame, hasInput, noteTitle, pickName, renderFolder, renderName } from "../core/naming";
 import { askInput } from "./input-modal";
 import { joinPasted, listPasted, pastedLines } from "../core/insert";
 import type { ConvertOpts } from "../core/convert";
 import { decodeDataUrl, findRemote, localAlias, nameFromUrl, type RemoteImg, sniffExt } from "../core/remote";
 import { t } from "../i18n";
 import { convert } from "./convert";
+import { activeDrawing, drawingSaver } from "./drawing";
 import { ensureFolder, folderOf, loadImage, sameBytes, toBuffer } from "./files";
 import { fmtSize } from "./cleanup";
 import { recordOrigin } from "./origins";
@@ -74,7 +75,7 @@ function extOf(f: File): string | null {
 /** 保存到哪个文件夹：设置里写了模板就按模板，否则跟着 Obsidian 的附件位置 */
 export async function saveFolder(o: PasteOpts, note: TFile, date: Date, ext: string): Promise<string> {
   const noteFolder = note.parent && note.parent.path !== "/" ? note.parent.path : "";
-  const custom = renderFolder(o.folder(), { note: note.basename, noteFolder, date });
+  const custom = renderFolder(o.folder(), { note: noteTitle(note.basename), noteFolder, date });
   if (custom !== null) return custom;
   return folderOf(await o.app.fileManager.getAvailablePathForAttachment(`image.${ext}`, note.path));
 }
@@ -83,7 +84,7 @@ export async function saveFolder(o: PasteOpts, note: TFile, date: Date, ext: str
 export async function inputFor(o: PasteOpts, note: TFile, date: Date, orig: string, count: number): Promise<string | undefined> {
   const tpl = o.template();
   if (!hasInput(tpl)) return undefined;
-  return askInput(o.app, count, (input) => renderName(tpl, { note: note.basename, date, orig: orig || "image", input }, 1));
+  return askInput(o.app, count, (input) => renderName(tpl, { note: noteTitle(note.basename), date, orig: orig || "image", input }, 1));
 }
 
 /** 存一张图：转格式、缩小（按设置）、按模板命名、放进保存文件夹 */
@@ -99,7 +100,7 @@ export async function saveImage(o: PasteOpts, raw: Uint8Array, rawExt: string, o
   const folder = await saveFolder(o, note, date, ext);
   await ensureFolder(app, folder);
   const at = (b: string) => (folder ? `${folder}/${b}.${ext}` : `${b}.${ext}`);
-  const vars = { note: note.basename, date, orig: orig || "image", bytes, input };
+  const vars = { note: noteTitle(note.basename), date, orig: orig || "image", bytes, input };
   // 名字里有 {md5}、同名的那张内容也一样：直接用它，不再存一份带 -2 的（#4）
   const fileAt = (b: string) => {
     const f = app.vault.getAbstractFileByPath(at(b));
@@ -381,24 +382,32 @@ const ATTACH_WINDOW = 10 * 60 * 1000;
  * Obsidian 的「插入附件」（电脑上的命令、手机工具栏的附件按钮、安卓的拍照）选好文件后调 app.saveAttachment 存文件，
  * 不经过 editor-paste / editor-drop，所以以前不改名、不转格式（用户反馈）。
  * 这个命令执行后的一段时间里（选文件可能要一会儿），图片交给 saveImage：和粘贴一样转格式、按模板命名、放进保存文件夹；
- * 别的文件、别的时候照旧走 Obsidian。返回卸载函数。
+ * 别的文件、别的时候照旧走 Obsidian。
+ * Excalidraw 往画板里加图也调 app.saveAttachment，在这里一起接（见 drawing.ts）；它不靠「插入附件」命令，命令找不到也照样接。
+ * 返回卸载函数。
  */
 export function hookAttachCommand(o: PasteOpts): () => void {
   const app = o.app as App & { saveAttachment?: SaveAttachment; commands?: { commands?: Record<string, { editorCallback?: EditorCallback }> } };
   const cmd = app.commands?.commands?.["editor:attach-file"];
   const origCb = cmd?.editorCallback;
   const origSave = app.saveAttachment;
-  if (!cmd || !origCb || typeof origSave !== "function") return () => {};
+  if (typeof origSave !== "function") return () => {};
+  const ownSave = Object.prototype.hasOwnProperty.call(app, "saveAttachment");
+  const toDrawing = drawingSaver(o);
   let until = 0;
+  let live = true;
   const cb: EditorCallback = function (this: unknown, ...args: unknown[]) {
     until = Date.now() + ATTACH_WINDOW;
-    return origCb.apply(this, args);
+    return origCb?.apply(this, args);
   };
   const save: SaveAttachment = async function (this: unknown, name, ext, data) {
+    const m = live && o.enabled() ? IMG_NAME.exec(`x.${ext}`) : null;
+    if (!m) return origSave.call(this, name, ext, data);
+    const raw = m[1].toLowerCase().replace("jpeg", "jpg").replace("tiff", "tif").replace("heif", "heic");
+    const drawing = activeDrawing(app);
+    if (drawing) return toDrawing(drawing, data, raw, name, () => origSave.call(this, name, ext, data));
     const note = app.workspace.getActiveFile();
-    const m = IMG_NAME.exec(`x.${ext}`);
-    if (Date.now() < until && o.enabled() && note && note.extension === "md" && m) {
-      const raw = m[1].toLowerCase().replace("jpeg", "jpg").replace("tiff", "tif").replace("heif", "heic");
+    if (Date.now() < until && note && note.extension === "md") {
       try {
         const shrunk = newShrunk();
         const date = new Date();
@@ -413,10 +422,14 @@ export function hookAttachCommand(o: PasteOpts): () => void {
     }
     return origSave.call(this, name, ext, data);
   };
-  cmd.editorCallback = cb;
+  if (cmd && origCb) cmd.editorCallback = cb;
   app.saveAttachment = save;
   return () => {
-    if (cmd.editorCallback === cb) cmd.editorCallback = origCb;
-    if (app.saveAttachment === save) app.saveAttachment = origSave;
+    // 别的插件又包了一层、换不回来时，留在里面的这层也不再处理
+    live = false;
+    if (cmd?.editorCallback === cb) cmd.editorCallback = origCb;
+    if (app.saveAttachment !== save) return;
+    if (ownSave) app.saveAttachment = origSave;
+    else delete app.saveAttachment;
   };
 }

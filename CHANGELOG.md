@@ -4,6 +4,10 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- Images you paste, drop or insert from the image library inside a quote or callout no longer fall out of it: every new line gets the same `> ` prefix as the current line, including in nested quotes and in lists inside quotes. On an empty `> ` line the image goes on that line; on a callout's title line the title stays whole and the image goes on the next line.
+- Pasting an image into a code block inside a quote or a list no longer splits the code block.
+
 ## [0.32.0] - 2026-12-17
 
 ### Added

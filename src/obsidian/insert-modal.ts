@@ -5,10 +5,12 @@
 
 import { type Editor, type MarkdownView, Modal, Notice, Platform, setIcon, type TFile } from "obsidian";
 import type { Align, Wrap } from "../core/blocks";
+import { insertionAt } from "../core/container";
 import { buildInsert, ROW_MAX } from "../core/insert";
 import { t } from "../i18n";
 import { fmtSize, IMAGE_EXT } from "./cleanup";
 import { ImageGrid } from "./grid";
+import { applyInsertion } from "./paste";
 import { knownSize } from "./tiles";
 import { defaultAlign } from "./render";
 
@@ -205,11 +207,7 @@ export class InsertModal extends Modal {
   }
 }
 
-/** 在光标处插几行（自成一段：光标前后有字就各补换行） */
+/** 在光标处插几行（自成一段：光标前后有字就各补换行；引用、callout 里新加的行带上「> 」） */
 export function insertLines(editor: Editor, lines: string[]): void {
-  const from = editor.getCursor("from");
-  const to = editor.getCursor("to");
-  const before = editor.getLine(from.line).slice(0, from.ch);
-  const after = editor.getLine(to.line).slice(to.ch);
-  editor.replaceSelection((before.trim() ? "\n" : "") + lines.join("\n") + (after.trim() ? "\n" : ""));
+  applyInsertion(editor, insertionAt(editor.getValue().split("\n"), editor.getCursor("from"), editor.getCursor("to"), lines));
 }

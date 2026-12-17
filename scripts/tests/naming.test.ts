@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { hasInput, md5, pickName, renderName, sanitize } from "../../src/core/naming";
+import { hasInput, md5, noteTitle, pickName, renderName, sanitize } from "../../src/core/naming";
 import { matchesTemplate, renderFolder } from "../../src/core/naming";
 
 const D = new Date(2026, 11, 3, 9, 5, 7);
@@ -211,4 +211,13 @@ test("笔记改名、挪动：附件文件夹跟着走", () => {
   assert.equal(folderForNote("./assets/{笔记名}", "工作/2026/assets/日报", o, { note: "月报", noteFolder: "工作/2026" }), null);
   assert.equal(folderForNote("./assets/{笔记名}", "别处", o, { note: "月报", noteFolder: "工作/2026" }), null);
   assert.equal(folderForNote("", "工作/2026", o, { note: "月报", noteFolder: "x" }), null);
+});
+
+test("画板的 {笔记名}：去掉末尾的 .excalidraw", () => {
+  assert.equal(noteTitle("流程图.excalidraw"), "流程图");
+  assert.equal(noteTitle("流程图.v2.Excalidraw"), "流程图.v2");
+  assert.equal(noteTitle("流程图"), "流程图");
+  assert.equal(noteTitle("excalidraw"), "excalidraw");
+  assert.equal(noteTitle(".excalidraw"), ".excalidraw");
+  assert.equal(noteTitle("a.excalidraw 说明"), "a.excalidraw 说明");
 });

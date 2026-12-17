@@ -49,6 +49,11 @@ export function clip(s: string, n?: string): string {
   return chars.length <= max ? s : chars.slice(0, max).join("").replace(/[\s\-_.]+$/u, "");
 }
 
+/** {笔记名} 用的名字：Excalidraw 画板文件叫「xxx.excalidraw.md」，去掉末尾的 .excalidraw */
+export function noteTitle(basename: string): string {
+  return basename.replace(/(.)\.excalidraw$/i, "$1");
+}
+
 /** 文件名里不能有的字符换成 -，首尾的点和空白去掉 */
 export function sanitize(name: string): string {
   return name

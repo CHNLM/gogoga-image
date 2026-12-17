@@ -9,7 +9,7 @@
  */
 
 import { type App, Notice, TFile, TFolder } from "obsidian";
-import { folderForNote, renameForNote } from "../core/naming";
+import { folderForNote, noteTitle, renameForNote } from "../core/naming";
 import { t } from "../i18n";
 import { ATTACH_EXT, IMAGE_EXT } from "./cleanup";
 import { folderOf } from "./files";
@@ -25,7 +25,7 @@ export interface FollowOpts {
 /** 笔记的名字（不带扩展名）和所在文件夹 */
 function noteOf(path: string): { note: string; noteFolder: string } {
   const name = path.slice(path.lastIndexOf("/") + 1);
-  return { note: name.replace(/\.md$/i, ""), noteFolder: folderOf(path) };
+  return { note: noteTitle(name.replace(/\.md$/i, "")), noteFolder: folderOf(path) };
 }
 
 /** 保存位置模板；设置里没写就用 Obsidian 的附件位置（只有 ./ 开头的跟笔记有关） */

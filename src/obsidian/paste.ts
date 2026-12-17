@@ -8,7 +8,8 @@ import { type App, type Editor, type MarkdownFileInfo, MarkdownView, Notice, req
 import type { EditorView } from "@codemirror/view";
 import { extOfMime, findSame, hasInput, noteTitle, pickName, renderFolder, renderName } from "../core/naming";
 import { askInput } from "./input-modal";
-import { joinPasted, listPasted, pastedLines } from "../core/insert";
+import { pastedLines } from "../core/insert";
+import { type Insertion, joinPastedAt, pasteAt, type Pos, quoteText } from "../core/container";
 import type { ConvertOpts } from "../core/convert";
 import { decodeDataUrl, findRemote, localAlias, nameFromUrl, type RemoteImg, sniffExt } from "../core/remote";
 import { t } from "../i18n";
@@ -213,7 +214,7 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
     const text = editor.getValue();
     const rec = lastPaste.get(editor);
     const still = rec && rec.text === text && rec.line === at.line && rec.ch === at.ch ? rec.last : undefined;
-    const j = joinPasted(text.split("\n"), at.line, at.ch, links, still);
+    const j = joinPastedAt(text.split("\n"), at.line, at.ch, links, still);
     if (j) {
       const last = j.lines[j.lines.length - 1];
       editor.transaction({
@@ -224,21 +225,25 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
       return;
     }
   }
-  // 链接单独占一行：光标前后有字就各补一个换行
-  const from = editor.getCursor("from");
-  const to = editor.getCursor("to");
-  const before = editor.getLine(from.line).slice(0, from.ch);
-  const after = editor.getLine(to.line).slice(to.ch);
+  // 链接单独占一行：光标前后有字就各补一个换行，引用、callout 里新加的行带上「> 」；
   // 光标在「- 」后面（这一项还没写字）：图片接在记号后面成列表图，不另起一行（#12）
-  const inList = listPasted(before, after, links, widths);
-  if (inList !== null) {
-    editor.replaceSelection(inList);
+  const lines = pastedLines(links, { width: widths, row: o.row?.() ?? false });
+  const ins = pasteAt(editor.getValue().split("\n"), editor.getCursor("from"), editor.getCursor("to"), lines, links, widths);
+  applyInsertion(editor, ins);
+  if (ins.last !== null) remember(editor, ins.last);
+}
+
+/** 把算好的几行写进编辑器（一步撤销），光标停在插入内容的末尾 */
+export function applyInsertion(editor: Editor, ins: Insertion): void {
+  const same = (a: Pos, b: Pos): boolean => a.line === b.line && a.ch === b.ch;
+  if (same(ins.from, editor.getCursor("from")) && same(ins.to, editor.getCursor("to"))) {
+    editor.replaceSelection(ins.text);
     return;
   }
-  const lines = pastedLines(links, { width: widths, row: o.row?.() ?? false });
-  const text = (before.trim() ? "\n" : "") + lines.join("\n") + (after.trim() ? "\n" : "");
-  editor.replaceSelection(text);
-  remember(editor, from.line + (before.trim() ? 1 : 0) + lines.length - 1);
+  // 光标在「> 」前缀里、callout 标题中间：插入的位置和光标不是一处
+  const rows = ins.text.split("\n");
+  const end = { line: ins.from.line + rows.length - 1, ch: rows[rows.length - 1].length + (rows.length === 1 ? ins.from.ch : 0) };
+  editor.transaction({ changes: [{ from: ins.from, to: ins.to, text: ins.text }], selection: { from: end } });
 }
 
 /** 光标在表格里：实时预览里表格格子是单独的小编辑器（在 .cm-table-widget 里）；源码模式看这一行是不是表格行 */
@@ -246,7 +251,9 @@ function inTable(editor: Editor): "cell" | "row" | null {
   const cm = (editor as unknown as { cm?: EditorView }).cm;
   if (cm?.dom.closest(".cm-table-widget, .table-cell-wrapper")) return "cell";
   const at = editor.getCursor("from");
-  const isRow = (n: number): boolean => n >= 0 && n < editor.lineCount() && /^\s*\|.*\|\s*$/.test(editor.getLine(n));
+  // 引用里的表格也算：去掉「> 」再看
+  const all = editor.getValue().split("\n");
+  const isRow = (n: number): boolean => /^\s*\|.*\|\s*$/.test(quoteText(all, n));
   // 表格行：本行以 | 开头结尾，并且上下有一行也是（单独一行 |…| 不算表格）
   return isRow(at.line) && (isRow(at.line - 1) || isRow(at.line + 1)) ? "row" : null;
 }

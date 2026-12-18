@@ -9,7 +9,8 @@
  * 顶层的代码块、文件头属性里的「>」只是文字，不算引用。
  */
 
-import { joinPasted, listPasted } from "./insert";
+import { expandInline, findBlocks, lastLine, parseImgLine, skipMask } from "./blocks";
+import { joinPasted, listPasted, type PasteCaps, pastedLines } from "./insert";
 
 export interface Pos {
   line: number;
@@ -278,14 +279,20 @@ export function pasteAt(lines: string[], from: Pos, to: Pos, body: string[], lin
   return insertionAt(lines, from, to, body, (before, after) => listPasted(before, after, links, width));
 }
 
-/**
- * 接着粘贴的图并进上面那块（见 joinPasted）；在引用里时，把同一段引用的前缀去掉再看，写回时补上。
- * 返回的行已经带好前缀
- */
-export function joinPastedAt(lines: string[], line: number, ch: number, links: string[], last?: number): { from: number; to: number; lines: string[] } | null {
+/** 去掉引用前缀的一段：inner 的第 k 行是原文的第 k + off 行 */
+interface Inner {
+  inner: string[];
+  off: number;
+  info: LineInfo;
+  strip: RegExp;
+}
+
+/** 第 line 行所在的那段引用，去掉前缀；不在引用里是整篇原文；行号超出、对不上返回 null */
+function innerOf(lines: string[], line: number): Inner | null {
   const info = line >= 0 && line < lines.length ? scan(lines, line)[line] : undefined;
-  if (!info?.depth) return joinPasted(lines, line, ch, links, last);
+  if (!info) return null;
   const strip = new RegExp(`^(?:[ \\t]*>[ \\t]?){${info.depth}}`);
+  if (!info.depth) return { inner: lines, off: 0, info, strip };
   const body = (i: number): string | null => {
     const m = strip.exec(lines[i]);
     return m ? lines[i].slice(m[0].length) : null;
@@ -298,11 +305,78 @@ export function joinPastedAt(lines: string[], line: number, ch: number, links: s
   // 前面垫一个空行：引用第一行写的「---」不是文件头属性
   const inner = [""];
   for (let i = top; i <= end; i++) inner.push(body(i)!);
-  const off = top - 1;
-  const j = joinPasted(inner, line - off, Math.max(0, ch - info.quoteEnd), links, last === undefined ? undefined : last - off);
-  if (!j) return null;
+  return { inner, off: top - 1, info, strip };
+}
+
+/**
+ * 接着粘贴的图并进上面那块（见 joinPasted）；在引用里时，把同一段引用的前缀去掉再看，写回时补上。
+ * 返回的行已经带好前缀
+ */
+export function joinPastedAt(lines: string[], line: number, ch: number, links: string[], last?: number, caps?: PasteCaps): { from: number; to: number; lines: string[] } | null {
+  const q = innerOf(lines, line);
+  if (!q) return null;
+  const { inner, off, info, strip } = q;
+  const j = joinPasted(inner, line - off, Math.max(0, ch - info.quoteEnd), links, last === undefined ? undefined : last - off, caps);
+  if (!j || !info.depth) return j;
   const quote = quotePrefix(lines[j.to + off], { ...info, quoteEnd: strip.exec(lines[j.to + off])![0].length });
   return { from: j.from + off, to: j.to + off, lines: j.lines.map((l) => joinPrefix(quote, "", l)) };
+}
+
+/**
+ * 光标在一块图片中间（图片行末尾、它的注释还在下面；并排的两张之间）：挪到这块的末尾。
+ * 不挪的话，新插的几行会把原来的注释和图片隔开，题注就归到新图上了
+ */
+function pastBlock(lines: string[], p: Pos): Pos {
+  const q = innerOf(lines, p.line);
+  if (!q) return p;
+  const ex = expandInline(q.inner);
+  const line = p.line - q.off;
+  const b = findBlocks(ex.lines).find((x) => !x.list && ex.map[x.start] <= line && line <= ex.map[lastLine(x)]);
+  if (!b) return p;
+  const end = ex.map[lastLine(b)];
+  if (end === ex.map[b.start] || (line === ex.map[b.start] && p.ch <= q.info.quoteEnd)) return p;
+  return { line: end + q.off, ch: lines[end + q.off].length };
+}
+
+/**
+ * 插进去的图片能不能写题注，和工具条上能不能填一样：代码块、公式、文件头属性里的不是图片；接在「- 」「# 」后面的是列表图，不行。
+ * 有字的列表项下面另起的一行是普通图片，可以（Obsidian 里顶格的注释行不会把列表断开）
+ */
+function canCaption(lines: string[], ins: Insertion, n: number): boolean {
+  if (ins.last === null) return false;
+  const text = lines[ins.from.line].slice(0, ins.from.ch) + ins.text + lines[ins.to.line].slice(ins.to.ch);
+  const all = [...lines.slice(0, ins.from.line), ...text.split("\n"), ...lines.slice(ins.to.line + 1)];
+  const k = ins.last - n + 1;
+  const info = scan(all, k)[k];
+  if (info.fence || skipMask(all)[k]) return false;
+  const img = parseImgLine(all[k].slice(info.quoteEnd));
+  return !!img && !img.prefix;
+}
+
+export interface PastePlan {
+  width: number | number[];
+  row: boolean;
+  /** 能并进上面那块图片（粘贴、没选中文字、并排开着） */
+  join: boolean;
+  /** 刚粘完、笔记和光标都没动过时，刚粘的那块最后一行（见 joinPasted） */
+  last?: number;
+  /** 题注模板拼出来的题注；没设模板不给 */
+  caps?: PasteCaps;
+  /** 图片会落在表格的两行之间：不写题注（注释行会把表格断开，替代文字的 | 会被当成分隔列） */
+  table?: boolean;
+}
+
+/** 粘贴、拖入的图片写到哪、写成什么：能并进上面那块就并（join），否则自成一段（ins） */
+export function planPaste(lines: string[], from: Pos, to: Pos, links: string[], o: PastePlan): { join: { from: number; to: number; lines: string[] } } | { ins: Insertion } {
+  let a = from;
+  let b = to;
+  if (o.caps && from.line === to.line && from.ch === to.ch) a = b = pastBlock(lines, from);
+  const join = o.join ? joinPastedAt(lines, a.line, a.ch, links, o.last, o.caps) : null;
+  if (join) return { join };
+  const body = pastedLines(links, { width: o.width, row: o.row });
+  const ins = pasteAt(lines, a, b, body, links, o.width);
+  if (o.table || !o.caps?.caps.some((c) => c.trim()) || !canCaption(lines, ins, body.length)) return { ins };
+  return { ins: pasteAt(lines, a, b, pastedLines(links, { width: o.width, row: o.row, caps: o.caps }), links, o.width) };
 }
 
 /** 引用里这一行去掉引用前缀后的内容（看是不是表格行用）；不在引用里就是原文 */

@@ -6,10 +6,9 @@
 
 import { type App, type Editor, type MarkdownFileInfo, MarkdownView, Notice, requestUrl, TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { extOfMime, findSame, hasInput, noteTitle, pickName, renderFolder, renderName } from "../core/naming";
+import { extOfMime, findSame, type GotSeq, hasInput, type NameVars, noteTitle, pickName, renderCaption, renderFolder, renderName } from "../core/naming";
 import { askInput } from "./input-modal";
-import { pastedLines } from "../core/insert";
-import { type Insertion, joinPastedAt, pasteAt, type Pos, quoteText } from "../core/container";
+import { type Insertion, planPaste, type Pos, quoteText } from "../core/container";
 import type { ConvertOpts } from "../core/convert";
 import { decodeDataUrl, findRemote, localAlias, nameFromUrl, type RemoteImg, sniffExt } from "../core/remote";
 import { t } from "../i18n";
@@ -26,6 +25,10 @@ export interface PasteOpts {
   app: App;
   enabled: () => boolean;
   template: () => string;
+  /** 题注模板；空 = 不写题注（#17）。只管粘贴、拖入到笔记里 */
+  caption?: () => string;
+  /** 「把替代文字当题注」开着 */
+  captionAlt?: () => boolean;
   localize: () => boolean;
   convert: () => ConvertOpts;
   /** 保存文件夹模板；空 = 跟着 Obsidian 的附件位置 */
@@ -81,15 +84,25 @@ export async function saveFolder(o: PasteOpts, note: TFile, date: Date, ext: str
   return folderOf(await o.app.fileManager.getAvailablePathForAttachment(`image.${ext}`, note.path));
 }
 
-/** 模板里有 {输入} 就弹框问一次（一次几张也只问一次），没有返回 undefined */
-export async function inputFor(o: PasteOpts, note: TFile, date: Date, orig: string, count: number): Promise<string | undefined> {
+/** 文件名模板或题注模板里有 {输入} 就弹框问一次（一次几张也只问一次），都没有返回 undefined。caption 是题注模板，不写题注的地方不给 */
+export async function inputFor(o: PasteOpts, note: TFile, date: Date, orig: string, count: number, caption = ""): Promise<string | undefined> {
   const tpl = o.template();
-  if (!hasInput(tpl)) return undefined;
-  return askInput(o.app, count, (input) => renderName(tpl, { note: noteTitle(note.basename), date, orig: orig || "image", input }, 1));
+  const name = hasInput(tpl);
+  const cap = hasInput(caption);
+  if (!name && !cap) return undefined;
+  return askInput(o.app, count, (input) => {
+    const v = { note: noteTitle(note.basename), date, orig: orig || "image", input };
+    return { name: name ? renderName(tpl, v, 1) : undefined, caption: cap ? renderCaption(caption, v, 1) : undefined };
+  });
 }
 
-/** 存一张图：转格式、缩小（按设置）、按模板命名、放进保存文件夹 */
-export async function saveImage(o: PasteOpts, raw: Uint8Array, rawExt: string, orig: string, note: TFile, date: Date, shrunk?: Shrunk, input?: string): Promise<TFile> {
+/** 存好的图用的变量和 {序号}：题注模板用同一套 */
+export interface Named extends GotSeq {
+  vars?: NameVars;
+}
+
+/** 存一张图：转格式、缩小（按设置）、按模板命名、放进保存文件夹。named 给了就记下起名用的变量 */
+export async function saveImage(o: PasteOpts, raw: Uint8Array, rawExt: string, orig: string, note: TFile, date: Date, shrunk?: Shrunk, input?: string, named?: Named): Promise<TFile> {
   const { app } = o;
   const { bytes, ext, changed, kept } = await convert(raw, rawExt, o.convert());
   if (shrunk && changed && bytes.byteLength < raw.byteLength) {
@@ -102,14 +115,15 @@ export async function saveImage(o: PasteOpts, raw: Uint8Array, rawExt: string, o
   await ensureFolder(app, folder);
   const at = (b: string) => (folder ? `${folder}/${b}.${ext}` : `${b}.${ext}`);
   const vars = { note: noteTitle(note.basename), date, orig: orig || "image", bytes, input };
+  if (named) named.vars = vars;
   // 名字里有 {md5}、同名的那张内容也一样：直接用它，不再存一份带 -2 的（#4）
   const fileAt = (b: string) => {
     const f = app.vault.getAbstractFileByPath(at(b));
     return f instanceof TFile ? f : null;
   };
-  const same = await findSame(o.template(), vars, fileAt, (f) => sameBytes(app, f, bytes));
+  const same = await findSame(o.template(), vars, fileAt, (f) => sameBytes(app, f, bytes), named);
   if (same) return same;
-  const base = pickName(o.template(), vars, (b) => !!app.vault.getAbstractFileByPath(at(b)));
+  const base = pickName(o.template(), vars, (b) => !!app.vault.getAbstractFileByPath(at(b)), named);
   return app.vault.createBinary(at(base), toBuffer(bytes));
 }
 
@@ -188,10 +202,17 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
   const widths: number[] = [];
   const date = new Date();
   const shrunk = newShrunk();
-  const input = await inputFor(o, note, date, files[0].name.replace(/\.[^.]+$/, ""), files.length);
+  const caps: string[] = [];
+  const tpl = o.caption?.() ?? "";
+  // 不写题注的地方（「- 」后面、表格、代码块里）：不为题注弹框
+  const fits = tpl && placePasted(o, editor, files.map((_f, i) => `![[${i}.png]]`), 0, paste, files.map(() => CAP_PROBE))?.text.includes(CAP_PROBE);
+  const input = await inputFor(o, note, date, files[0].name.replace(/\.[^.]+$/, ""), files.length, fits ? tpl : "");
   for (const f of files) {
     try {
-      const file = await saveImage(o, new Uint8Array(await f.arrayBuffer()), extOf(f)!, f.name.replace(/\.[^.]+$/, ""), note, date, shrunk, input);
+      const named: Named = {};
+      const file = await saveImage(o, new Uint8Array(await f.arrayBuffer()), extOf(f)!, f.name.replace(/\.[^.]+$/, ""), note, date, shrunk, input, named);
+      // {序号} 和文件名里的一致；文件名里没有 {序号} 时是这次粘贴的第几张
+      if (tpl && named.vars) caps[links.length] = renderCaption(tpl, named.vars, named.seq ?? links.length + 1);
       links.push("!" + app.fileManager.generateMarkdownLink(file, note.path));
       widths.push(await showWidth(app, file, o.width?.() ?? 0));
     } catch (err) {
@@ -201,36 +222,53 @@ async function saveAll(o: PasteOpts, files: File[], editor: Editor, note: TFile,
   }
   if (links.length === 0) return;
   shrunkNotice(o, shrunk);
-  // 光标在表格里（实时预览的表格格子、源码里的表格行）：就地插在光标处，不换行、不加宽度（换行会把表格行拆断，
-  // 宽度的 | 会被当成分隔列；B 站 ZeroZenHeroBiLi：裁切的图粘到表格里）
-  const tbl = inTable(editor);
-  if (tbl === "cell" || (tbl === "row" && paste)) {
+  const at = placePasted(o, editor, links, widths, paste, tpl ? caps : undefined);
+  if (!at) {
     editor.replaceSelection(links.join(" "));
     return;
   }
-  // 粘贴（不是拖入）时光标就在一块图片下面：并进那一块，接着排（设置里「几张一起粘贴时并排」开着时）
-  if (paste && (o.row?.() ?? false) && !editor.somethingSelected()) {
-    const at = editor.getCursor();
-    const text = editor.getValue();
-    const rec = lastPaste.get(editor);
-    const still = rec && rec.text === text && rec.line === at.line && rec.ch === at.ch ? rec.last : undefined;
-    const j = joinPastedAt(text.split("\n"), at.line, at.ch, links, still);
-    if (j) {
-      const last = j.lines[j.lines.length - 1];
+  at.apply();
+  if (at.last !== null) remember(editor, at.last);
+}
+
+/** 试着摆一遍、看题注写不写得进去时用的题注 */
+const CAP_PROBE = "\uE000";
+
+/**
+ * 算好图片写到哪、写成什么，apply 才真的写。caps 是每张图的题注，没设题注模板不给。
+ * 光标在表格里（实时预览的表格格子、源码里的表格行）返回 null：就地插在光标处，不换行、不加宽度和题注（换行会把表格行拆断，
+ * 宽度的 | 会被当成分隔列；B 站 ZeroZenHeroBiLi：裁切的图粘到表格里）
+ */
+function placePasted(o: PasteOpts, editor: Editor, links: string[], width: number | number[], paste: boolean, caps?: string[]): { text: string; last: number | null; apply: () => void } | null {
+  const tbl = inTable(editor);
+  if (tbl === "cell" || (tbl === "row" && paste)) return null;
+  const row = o.row?.() ?? false;
+  const text = editor.getValue();
+  const at = editor.getCursor();
+  const rec = lastPaste.get(editor);
+  // 粘贴（不是拖入）时光标就在一块图片下面：并进那一块，接着排（设置里「几张一起粘贴时并排」开着时）。
+  // 否则链接单独占一行：光标前后有字就各补一个换行，引用、callout 里新加的行带上「> 」；
+  // 光标在「- 」后面（这一项还没写字）：图片接在记号后面成列表图，不另起一行（#12）
+  const plan = planPaste(text.split("\n"), editor.getCursor("from"), editor.getCursor("to"), links, {
+    width,
+    row,
+    join: paste && row && !editor.somethingSelected(),
+    last: rec && rec.text === text && rec.line === at.line && rec.ch === at.ch ? rec.last : undefined,
+    caps: caps && { caps, alt: o.captionAlt?.() ?? false },
+    table: tbl === "row",
+  });
+  if ("ins" in plan) return { text: plan.ins.text, last: plan.ins.last, apply: () => applyInsertion(editor, plan.ins) };
+  const j = plan.join;
+  const last = j.from + j.lines.length - 1;
+  return {
+    text: j.lines.join("\n"),
+    last,
+    apply: () =>
       editor.transaction({
         changes: [{ from: { line: j.from, ch: 0 }, to: { line: j.to, ch: editor.getLine(j.to).length }, text: j.lines.join("\n") }],
-        selection: { from: { line: j.from + j.lines.length - 1, ch: last.length } },
-      });
-      remember(editor, j.from + j.lines.length - 1);
-      return;
-    }
-  }
-  // 链接单独占一行：光标前后有字就各补一个换行，引用、callout 里新加的行带上「> 」；
-  // 光标在「- 」后面（这一项还没写字）：图片接在记号后面成列表图，不另起一行（#12）
-  const lines = pastedLines(links, { width: widths, row: o.row?.() ?? false });
-  const ins = pasteAt(editor.getValue().split("\n"), editor.getCursor("from"), editor.getCursor("to"), lines, links, widths);
-  applyInsertion(editor, ins);
-  if (ins.last !== null) remember(editor, ins.last);
+        selection: { from: { line: last, ch: j.lines[j.lines.length - 1].length } },
+      }),
+  };
 }
 
 /** 把算好的几行写进编辑器（一步撤销），光标停在插入内容的末尾 */

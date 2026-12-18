@@ -1,5 +1,5 @@
 /**
- * 粘贴、拖入图片的文件名模板。
+ * 粘贴、拖入图片的文件名模板、题注模板（#17，变量一样，见 renderCaption）。
  * 变量：{笔记名} {日期} {时间} {原名} {序号} {随机数} {md5:8}（英文别名 {note} {date} {time} {name} {seq} {random} {md5:8}）。
  * {随机数} 默认 6 位小写字母和数字，{随机数:8} 指定位数（B 站反馈：用 {序号} 怕和别的改名插件打架）。
  * {笔记名:20}、{原名:20} 只取前 20 个字（B 站反馈：笔记名太长，文件名跟着太长）。
@@ -8,6 +8,8 @@
  * {序号} 两位起，从 01 开始找没被占用的；模板里没有 {序号} 时重名在后面加 -2、-3。
  * {输入}（{prompt} {input}）粘贴时弹框让人填一段文字（#9）；没填时这个变量连同它前后多出来的一个分隔符一起去掉。
  */
+
+import { captionText } from "./blocks";
 
 export const DEFAULT_TEMPLATE = "{笔记名}-{日期}-{序号}";
 
@@ -68,10 +70,28 @@ export function hasSeq(tpl: string): boolean {
 
 /** 按模板拼出文件名（不带扩展名） */
 export function renderName(tpl: string, v: NameVars, seq: number): string {
+  return sanitize(fill(tpl.trim() || DEFAULT_TEMPLATE, v, seq, dateFormatOf)) || "image";
+}
+
+/** 按模板拼出题注：变量和文件名一样，字符原样保留（冒号、斜杠不换）；空的就是不写题注 */
+export function renderCaption(tpl: string, v: NameVars, seq: number): string {
+  return captionText(fill(tpl.trim(), v, seq, captionDateFormat));
+}
+
+/** 题注里能写冒号、斜杠，{YYYY-MM-DD HH:mm}、{YYYY/MM/DD} 也认成日期格式（文件名模板里这两种照旧不认） */
+function captionDateFormat(key: string, arg?: string): string | null {
+  const fmt = dateFormatOf(key, arg);
+  if (fmt !== null) return fmt;
+  const whole = arg === undefined ? key : `${key}:${arg}`;
+  return dateFormatOf(whole.replace(/[:/]/g, "-")) === null ? null : whole;
+}
+
+/** 把模板里的变量换成内容；formatOf 认日期格式 */
+function fill(tpl: string, v: NameVars, seq: number, formatOf: typeof dateFormatOf): string {
   const d = v.date;
   let hash: string | null = null;
-  const out = dropEmptyInput(tpl.trim() || DEFAULT_TEMPLATE, v.input).replace(VAR, (all, key: string, arg?: string) => {
-    const fmt = dateFormatOf(key, arg);
+  return dropEmptyInput(tpl, v.input).replace(VAR, (all, key: string, arg?: string) => {
+    const fmt = formatOf(key, arg);
     if (fmt !== null) return formatDate(fmt, d);
     if (arg !== undefined && !/^\d+$/.test(arg)) return all;
     switch (key.toLowerCase()) {
@@ -107,15 +127,19 @@ export function renderName(tpl: string, v: NameVars, seq: number): string {
         return all;
     }
   });
-  return sanitize(out) || "image";
+}
+
+/** 起好的名字里 {序号} 是几；模板里没有 {序号} 就不填 */
+export interface GotSeq {
+  seq?: number;
 }
 
 /**
  * 模板里有 {md5} 时，按模板会起成的名字（含重名加的 -2、-3，或各个序号）里，找一张内容完全相同的已有图片（#4）：
  * 找到就复用它，不再存一份。fileAt(name) 给出文件夹里叫这个名字的文件（没有为 null），same(f) 比内容。
- * 名字一个个往后试，碰到第一个空位就停
+ * 名字一个个往后试，碰到第一个空位就停。got 给了就记下找到的那张用的 {序号}
  */
-export async function findSame<T>(tpl: string, v: NameVars, fileAt: (base: string) => T | null, same: (f: T) => Promise<boolean>): Promise<T | null> {
+export async function findSame<T>(tpl: string, v: NameVars, fileAt: (base: string) => T | null, same: (f: T) => Promise<boolean>, got?: GotSeq): Promise<T | null> {
   if (!/\{md5/i.test(tpl)) return null;
   const seq = hasSeq(tpl);
   const base = renderName(tpl, v, 1);
@@ -126,20 +150,25 @@ export async function findSame<T>(tpl: string, v: NameVars, fileAt: (base: strin
       if (seq || i > 1) return null;
       continue; // 原名空着，-2、-3 上可能还有（原来那张被删、改名过）
     }
-    if (await same(f)) return f;
+    if (await same(f)) {
+      if (got && seq) got.seq = i;
+      return f;
+    }
   }
   return null;
 }
 
 /**
  * 找一个没被占用的名字：exists(name) 判断「文件夹里已有 name.ext」。
- * 有 {序号} 就从 01 往上数；没有就先试原样，再加 -2、-3……
+ * 有 {序号} 就从 01 往上数；没有就先试原样，再加 -2、-3……got 给了就记下用的 {序号}
  */
-export function pickName(tpl: string, v: NameVars, exists: (base: string) => boolean): string {
+export function pickName(tpl: string, v: NameVars, exists: (base: string) => boolean, got?: GotSeq): string {
   if (hasSeq(tpl)) {
     for (let i = 1; i < 10000; i++) {
       const n = renderName(tpl, v, i);
-      if (!exists(n)) return n;
+      if (exists(n)) continue;
+      if (got) got.seq = i;
+      return n;
     }
   }
   const base = renderName(tpl, v, 1);

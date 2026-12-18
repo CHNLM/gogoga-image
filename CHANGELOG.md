@@ -4,6 +4,9 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- The image library remembers your last choices (#19): images / other attachments, folder, sort and grouping are restored when you open it again, also after restarting Obsidian. "Clean up unused images" still shows unused files, now within the remembered type and folder. The search text, the "This note" scope and All / Unused / Used aren't remembered; if the remembered folder no longer exists, it goes back to all folders.
+
 ## [0.32.0] - 2026-12-17
 
 ### Added

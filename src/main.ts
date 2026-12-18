@@ -15,7 +15,7 @@ import { type EditCallbacks, type EditItem, editItems } from "./obsidian/edit-it
 import { savedNotice } from "./obsidian/edit-modal";
 import { type ConvertOpts, legacyQuality, legacyTarget, type LimitMode, type Target } from "./core/convert";
 import { BatchModal } from "./obsidian/batch";
-import { type Filter, LIBRARY_VIEW, LibraryView } from "./obsidian/library";
+import { type Filter, LIBRARY_VIEW, type LibraryPrefs, LibraryView } from "./obsidian/library";
 import { InsertModal } from "./obsidian/insert-modal";
 import { hookExcalidraw } from "./obsidian/excalidraw";
 import { UniformModal } from "./obsidian/uniform-modal";
@@ -71,6 +71,8 @@ interface Settings {
   /** 更新后右下角提示「已更新到 x.y.z」（shared/whatsnew.ts） */
   whatsNew: boolean;
   lastSeenVersion: string;
+  /** 图片库上次的筛选条件（#19），不在设置页里 */
+  library?: Partial<LibraryPrefs>;
 }
 
 const DEFAULTS: Settings = {
@@ -284,7 +286,21 @@ export default class GogogaImage extends Plugin {
         return true;
       },
     });
-    this.registerView(LIBRARY_VIEW, (leaf) => new LibraryView(leaf, { convertOpts: () => this.convertOpts(), nameTemplate: () => this.settings.template, lastMarkdown: () => this.markdownForInsert(), lastNote: () => this.noteForLibrary() }));
+    this.registerView(
+      LIBRARY_VIEW,
+      (leaf) =>
+        new LibraryView(leaf, {
+          convertOpts: () => this.convertOpts(),
+          nameTemplate: () => this.settings.template,
+          lastMarkdown: () => this.markdownForInsert(),
+          lastNote: () => this.noteForLibrary(),
+          libraryPrefs: () => this.settings.library,
+          saveLibraryPrefs: (p) => {
+            this.settings.library = p;
+            void this.saveData(this.settings);
+          },
+        }),
+    );
     this.addRibbonIcon("images", t.libraryTitle, () => void this.openLibrary());
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", (leaf) => {

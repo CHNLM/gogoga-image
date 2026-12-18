@@ -50,7 +50,22 @@ export interface LibraryHost {
   lastMarkdown(): Promise<MarkdownView | null>;
   /** 最近用过的笔记（「本篇笔记」范围用）；不用加载没打开过的标签页 */
   lastNote(): TFile | null;
+  /** 上次的筛选条件（#19）：存在插件数据里，关掉标签页、重启都能恢复 */
+  libraryPrefs(): Partial<LibraryPrefs> | undefined;
+  saveLibraryPrefs(p: LibraryPrefs): void;
 }
+
+/** 图片库记住的筛选条件。搜索文字、本篇笔记范围、全部 / 未引用 / 已引用不记 */
+export interface LibraryPrefs {
+  kind: Kind;
+  folder: string;
+  sort: Sort;
+  group: Group;
+}
+
+const KINDS: readonly Kind[] = ["image", "other"];
+const SORTS: readonly Sort[] = ["new", "old", "big", "small", "name", "refs"];
+const GROUPS: readonly Group[] = ["none", "folder", "month", "type"];
 
 /** 文件夹下拉里「本篇笔记」那一项的值（不会是文件夹路径） */
 const NOTE_OPT = "\u0000note";
@@ -164,9 +179,11 @@ export class LibraryView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
+    this.restorePrefs();
     const root = this.contentEl;
     root.empty();
     root.addClass("ggi-lib");
+    root.toggleClass("is-other", this.kind === "other");
     // 焦点要在图片库里：否则关菜单（Esc）时 Obsidian 把焦点还给后面那篇笔记的编辑器，笔记就跑到前台
     root.tabIndex = -1;
     root.addEventListener("pointerdown", (e) => {
@@ -203,19 +220,22 @@ export class LibraryView extends ItemView {
         this.folder = v;
       }
       this.rebuild();
+      if (v !== NOTE_OPT) this.savePrefs();
     });
-    const sel = <T extends string>(cls: string, opts: Record<T, string>, get: () => T, set: (v: T) => void): HTMLSelectElement => {
+    /** remember：改了要记下来（全部 / 未引用 / 已引用不记） */
+    const sel = <T extends string>(cls: string, opts: Record<T, string>, get: () => T, set: (v: T) => void, remember = true): HTMLSelectElement => {
       const s = filters.createEl("select", { cls: `dropdown ${cls}` });
       for (const [v, label] of Object.entries(opts) as [T, string][]) s.createEl("option", { value: v, text: label });
       s.value = get();
       s.addEventListener("change", () => {
         set(s.value as T);
         this.rebuild();
+        if (remember) this.savePrefs();
       });
       return s;
     };
     sel<Kind>("ggi-lib-kind", { image: t.kindImages, other: t.kindOther }, () => this.kind, (v) => this.setKind(v, false));
-    sel<Filter>("ggi-lib-filter", { all: t.libraryAll, unused: t.libraryUnused, used: t.libraryUsed }, () => this.filter, (v) => this.setFilter(v, false));
+    sel<Filter>("ggi-lib-filter", { all: t.libraryAll, unused: t.libraryUnused, used: t.libraryUsed }, () => this.filter, (v) => this.setFilter(v, false), false);
     sel<Sort>(
       "ggi-lib-sort",
       { new: t.sortNew, old: t.sortOld, big: t.sortBig, small: t.sortSmall, name: t.sortName, refs: t.sortRefs },
@@ -304,6 +324,21 @@ export class LibraryView extends ItemView {
 
   async onClose(): Promise<void> {
     this.grid?.destroy();
+  }
+
+  /** 打开时恢复上次的类型、文件夹、排序、分组；记住的文件夹没了 rebuild 会回到全部 */
+  private restorePrefs(): void {
+    const p = this.host.libraryPrefs();
+    if (!p) return;
+    if (p.kind && KINDS.includes(p.kind)) this.kind = p.kind;
+    if (typeof p.folder === "string") this.folder = p.folder;
+    if (p.sort && SORTS.includes(p.sort)) this.sort = p.sort;
+    if (p.group && GROUPS.includes(p.group)) this.group = p.group;
+  }
+
+  /** 用户在下拉里改了类型、文件夹、排序、分组：记下来（rebuild 之后，文件夹没了的话记成全部） */
+  private savePrefs(): void {
+    this.host.saveLibraryPrefs({ kind: this.kind, folder: this.folder, sort: this.sort, group: this.group });
   }
 
   /** 只看这篇笔记里的图（命令「查看本篇笔记的图片」） */

@@ -94,24 +94,38 @@ export class WidgetHost {
     const f = imgFile(this.app, img, this.path(view));
     if (!canEdit(f)) return void new Notice(t.notEditable);
     this.lastModal = new ResizeModal(this.app, f, (w) => {
-      if (!this.dropWidth(view, img, w, f.path)) recordEdit(view, f.path);
+      const undo = this.dropWidth(view, img, w, f.path);
+      if (!undo) recordEdit(view, f.path);
+      return undo ?? undefined;
     });
     this.lastModal.open();
   }
 
-  /** 调整原图尺寸后：单张图、链接宽度比新宽度大时去掉宽度（连同高度），并记一步换图。没去返回 false */
-  private dropWidth(view: EditorView, img: Img, w: number, path: string): boolean {
-    if (!view.dom.isConnected) return false;
+  /**
+   * 调整原图尺寸后：单张图、链接宽度比新宽度大时去掉宽度（连同高度），并记一步换图。
+   * 去掉了返回「写回宽度」：保存提示里点撤销（只换回图）时调用；没去返回 null
+   */
+  private dropWidth(view: EditorView, img: Img, w: number, path: string): (() => void) | null {
+    if (!view.dom.isConnected) return null;
     const before = docLines(view);
     const i = findLine(before, img);
-    if (i < 0) return false;
+    if (i < 0) return null;
     const b = findBlocks(before).find((x) => i >= x.start && i < x.end);
     const cur = b?.imgs.length === 1 ? b.imgs[0] : null;
-    if (!cur || cur.width === undefined || w >= cur.width) return false;
+    if (!cur || cur.width === undefined || w >= cur.width) return null;
     const after = before.slice();
     after[i] = setImgWidth(cur, null);
     this.b.write(view, before, after, undefined, undefined, [editMark(path)]);
-    return true;
+    const dropped = { ...cur, line: i, raw: after[i] };
+    return () => {
+      if (!view.dom.isConnected) return;
+      const now = docLines(view);
+      const j = findLine(now, dropped);
+      if (j < 0) return;
+      const back = now.slice();
+      back[j] = cur.raw;
+      this.b.write(view, now, back);
+    };
   }
 
   /** 透视校正（拍斜的幻灯片、白板拉正） */

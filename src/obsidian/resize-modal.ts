@@ -25,7 +25,7 @@ export class ResizeModal extends Modal {
   constructor(
     app: App,
     readonly file: TFile,
-    readonly onDone?: (w: number, h: number) => void,
+    readonly onDone?: (w: number, h: number) => (() => void) | void,
   ) {
     super(app);
   }
@@ -111,8 +111,8 @@ export class ResizeModal extends Modal {
       const bytes = await encode(c, mimeOf(this.file.extension), 92);
       await overwriteKeepingTrash(this.app, this.file, bytes, (old) => putBackup(this.file, old));
       this.close();
-      this.onDone?.(this.w, this.h);
-      savedNotice(this.file);
+      const restored = this.onDone?.(this.w, this.h);
+      savedNotice(this.file, restored || undefined);
     } catch (err) {
       console.error("[gogoga-image] resize failed", err);
       new Notice(t.saveFailed);

@@ -8,6 +8,7 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - The image library remembers your last choices (#19): images / other attachments, folder, sort and grouping are restored when you open it again, also after restarting Obsidian. "Clean up unused images" still shows unused files, now within the remembered type and folder. The search text, the "This note" scope and All / Unused / Used aren't remembered; if the remembered folder no longer exists, it goes back to all folders.
 
 ### Fixed
+- When an image occasionally can't be read or encoded during format conversion, pasted and dropped images were not saved at all, and images from "Insert attachment" silently stayed in their original format. Now the original is always saved, with a notice that it couldn't be converted and the original was kept. The notice shows even when "Show how much was saved" is turned off.
 - Images you paste, drop or insert from the image library inside a quote or callout no longer fall out of it: every new line gets the same `> ` prefix as the current line, including in nested quotes and in lists inside quotes. On an empty `> ` line the image goes on that line; on a callout's title line the title stays whole and the image goes on the next line.
 - Pasting an image into a code block inside a quote or a list no longer splits the code block.
 

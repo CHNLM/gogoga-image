@@ -168,7 +168,7 @@ export interface Converted {
    * 设了转格式、却留了原图的原因（粘贴、拖入后提示用户，免得觉得「有时转有时不转」）：
    * lossy = JPG、WebP 默认不重新压缩；bigger = 转完反而更大
    */
-  kept?: "lossy" | "bigger";
+  kept?: "lossy" | "bigger" | "failed";
 }
 
 /**
@@ -192,25 +192,30 @@ export async function convert(bytes: Uint8Array, ext: string, o: ConvertOpts): P
   } catch (err) {
     if (isUndisplayable(e)) throw err;
     console.warn("[gogoga-image] decode failed, kept original", err);
-    return same;
+    return kept("failed");
   }
   const p = plan(e, d.w, d.h, o);
   if (!p.to && !p.size && !recolor) return lossyKept ? kept("lossy") : same;
   const outExt = p.to ?? (e === "bmp" ? "png" : e);
   const target: Exclude<Target, "off"> = outExt === "jpg" ? "jpeg" : outExt === "webp" ? "webp" : "png";
   const size = p.size ?? { w: d.w, h: d.h };
-  const c = draw(d, size.w, size.h, target === "jpeg");
-  if (recolor) {
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("no canvas");
-    const data = ctx.getImageData(0, 0, c.width, c.height);
-    recolorPixels(data.data, recolor);
-    ctx.putImageData(data, 0, 0);
-  }
-  const out = await encode(c, mimeOfTarget(target), o.quality);
-  if (!isFormat(out, outExt)) {
-    if (isUndisplayable(e)) throw new Error("encode failed");
-    return same;
+  let out: Uint8Array;
+  try {
+    const c = draw(d, size.w, size.h, target === "jpeg");
+    if (recolor) {
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("no canvas");
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      recolorPixels(data.data, recolor);
+      ctx.putImageData(data, 0, 0);
+    }
+    out = await encode(c, mimeOfTarget(target), o.quality);
+    if (!isFormat(out, outExt)) throw new Error(`encoder gave no ${outExt}`);
+  } catch (err) {
+    if (isUndisplayable(e)) throw err;
+    // 画布、编码偶尔失败（12-17 全量回归里「插入附件」的图改了名却还是 PNG）：留原图，并让粘贴后的提示说出来，别悄悄不转
+    console.warn("[gogoga-image] encode failed, kept original", err);
+    return kept("failed");
   }
   // 只是换格式、反而更大了：留原图（改了颜色的照样要存）
   if (!p.size && !recolor && !isUndisplayable(e) && out.byteLength >= bytes.byteLength) return kept("bigger");

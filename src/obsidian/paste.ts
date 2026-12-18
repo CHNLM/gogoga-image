@@ -46,13 +46,14 @@ export interface Shrunk {
   n: number;
   before: number;
   after: number;
-  /** 设了转格式却留了原图的张数：JPG / WebP 默认不重新压缩、转完反而更大 */
+  /** 设了转格式却留了原图的张数：JPG / WebP 默认不重新压缩、转完反而更大、读取或转换失败 */
   lossy: number;
   bigger: number;
+  failed: number;
 }
 
 export function newShrunk(): Shrunk {
-  return { n: 0, before: 0, after: 0, lossy: 0, bigger: 0 };
+  return { n: 0, before: 0, after: 0, lossy: 0, bigger: 0, failed: 0 };
 }
 
 /**
@@ -61,12 +62,15 @@ export function newShrunk(): Shrunk {
  * 什么都没发生、设置关了都不提示
  */
 export function shrunkNotice(o: PasteOpts, s: Shrunk): void {
-  if (!(o.notice?.() ?? true)) return;
   const lines: string[] = [];
-  if (s.n > 0 && s.after < s.before) lines.push(t.pasteShrunk(s.n, fmtSize(s.before), fmtSize(s.after), Math.round((1 - s.after / s.before) * 100)));
-  if (s.lossy) lines.push(t.pasteKeptLossy(s.lossy));
-  if (s.bigger) lines.push(t.pasteKeptBigger(s.bigger));
-  if (lines.length) new Notice(lines.join("\n"), lines.length > 1 || s.lossy ? 7000 : 4000);
+  // 「压缩后提示」关了也要说转换失败：这是出错，不是省了多少
+  if (o.notice?.() ?? true) {
+    if (s.n > 0 && s.after < s.before) lines.push(t.pasteShrunk(s.n, fmtSize(s.before), fmtSize(s.after), Math.round((1 - s.after / s.before) * 100)));
+    if (s.lossy) lines.push(t.pasteKeptLossy(s.lossy));
+    if (s.bigger) lines.push(t.pasteKeptBigger(s.bigger));
+  }
+  if (s.failed) lines.push(t.pasteKeptFailed(s.failed));
+  if (lines.length) new Notice(lines.join("\n"), lines.length > 1 || s.lossy || s.failed ? 7000 : 4000);
 }
 
 function extOf(f: File): string | null {

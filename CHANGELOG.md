@@ -14,6 +14,7 @@ All notable changes to gogoga Image are listed here. The format follows [Keep a 
 - Resizing an original below the width set in its link now removes that width, so the image shows at its new size instead of being blown up and blurry (#18).
 
 ### Fixed
+- When an image occasionally can't be read or encoded during format conversion, pasted and dropped images were not saved at all, and images from "Insert attachment" silently stayed in their original format. Now the original is always saved, with a notice that it couldn't be converted and the original was kept. The notice shows even when "Show how much was saved" is turned off.
 - Images you paste, drop or insert from the image library inside a quote or callout no longer fall out of it: every new line gets the same `> ` prefix as the current line, including in nested quotes and in lists inside quotes. On an empty `> ` line the image goes on that line; on a callout's title line the title stays whole and the image goes on the next line.
 - Pasting an image into a code block inside a quote or a list no longer splits the code block.
 

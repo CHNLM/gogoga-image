@@ -609,7 +609,7 @@ function deleteBefore(view: EditorView, field: BlocksField, select: (v: EditorVi
 }
 
 /** 把整篇从 before 改成 after：只改中间变了的那一段，一次事务、单独一步撤销 */
-export function writeLines(view: EditorView, before: string[], after: string[], selection?: { anchor: number }, select?: Selected | null): void {
+export function writeLines(view: EditorView, before: string[], after: string[], selection?: { anchor: number }, select?: Selected | null, extra?: StateEffect<unknown>[]): void {
   // before 是展开后的行：换算回原文，没动的同一行多图照原样
   const real = realLines(view.state.doc);
   if (before.length !== real.length || before.some((l, i) => l !== real[i])) {
@@ -656,6 +656,7 @@ export function writeLines(view: EditorView, before: string[], after: string[], 
   }
   const effects: StateEffect<unknown>[] = [];
   if (select !== undefined) effects.push(selectEffect.of(select), keepSelected.of(null));
+  if (extra) effects.push(...extra);
   const len = doc.length - (to - from) + insert.length;
   view.dispatch({
     changes: { from, to, insert },

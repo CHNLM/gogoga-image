@@ -1,6 +1,7 @@
 /**
  * 改原图尺寸（右键「调整原图尺寸」）：按像素或百分比，锁比例；只缩不放（放大只会更糊）。
  * 保存同编辑：覆盖原图，原图进回收站，编辑前的版本留一份（右键能恢复、笔记里 ⌘Z 能撤回）。
+ * onDone 带上新的宽高：编辑视图里新宽度比链接里写的显示宽度小时，调用方去掉链接里的宽度（#18，否则被放大显示、发糊）。
  */
 
 import { type App, Modal, Notice, Setting, type TFile } from "obsidian";
@@ -24,7 +25,7 @@ export class ResizeModal extends Modal {
   constructor(
     app: App,
     readonly file: TFile,
-    readonly onDone?: () => void,
+    readonly onDone?: (w: number, h: number) => (() => void) | void,
   ) {
     super(app);
   }
@@ -110,8 +111,8 @@ export class ResizeModal extends Modal {
       const bytes = await encode(c, mimeOf(this.file.extension), 92);
       await overwriteKeepingTrash(this.app, this.file, bytes, (old) => putBackup(this.file, old));
       this.close();
-      this.onDone?.();
-      savedNotice(this.file);
+      const restored = this.onDone?.(this.w, this.h);
+      savedNotice(this.file, restored || undefined);
     } catch (err) {
       console.error("[gogoga-image] resize failed", err);
       new Notice(t.saveFailed);

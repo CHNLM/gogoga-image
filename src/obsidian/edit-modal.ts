@@ -481,7 +481,8 @@ export const quickInvert = (app: App, f: TFile): Promise<boolean> => quickRecolo
 export const quickGray = (app: App, f: TFile): Promise<boolean> => quickRecolor(app, f, "gray");
 
 /** 保存后几秒内能一键撤回；之后在右键菜单「恢复编辑前的版本」 */
-export function savedNotice(f: TFile): Notice {
+/** restored：提示里点「撤销」换回原图以后再做的事（调整原图尺寸时把去掉的宽度写回去） */
+export function savedNotice(f: TFile, restored?: () => void): Notice {
   const frag = createFragment();
   const box = frag.createDiv({ cls: "ggi-saved" });
   box.createSpan({ text: t.editSaved });
@@ -490,7 +491,10 @@ export function savedNotice(f: TFile): Notice {
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     n.hide();
-    void restoreByHand(f).then((ok) => new Notice(ok ? t.restored : t.restoreFailed));
+    void restoreByHand(f).then((ok) => {
+      if (ok) restored?.();
+      new Notice(ok ? t.restored : t.restoreFailed);
+    });
   });
   return n;
 }

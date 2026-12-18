@@ -3,7 +3,7 @@
  * 部件本身（live-preview.ts 的 BlockWidget）只负责画；这里给画出来的 DOM 挂事件、按选中状态加工具条和手柄。
  */
 
-import type { StateField } from "@codemirror/state";
+import type { StateEffect, StateField } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { type App, editorInfoField, FuzzySuggestModal, Menu, Notice, setIcon, setTooltip, type TFile } from "obsidian";
 import { type Align, editMeta, applyEdits, findBlocks, toExpanded, type Img, parseImgLine, renderImg, retargetImg, setImgWidth, type Wrap } from "../core/blocks";
@@ -20,12 +20,12 @@ import { annotOrigin, confirmRestoreOrigin, warmAnnot } from "./annot-origin";
 import { hasBackup, restoreBackup } from "./backups";
 import { originOf } from "./origins";
 import { remoteLink } from "../core/remote";
-import { recordEdit } from "./edit-history";
+import { editMark, recordEdit } from "./edit-history";
 import { ResizeModal } from "./resize-modal";
 import { PerspectiveModal } from "./perspective-modal";
 import { copyBase64 } from "./files";
 
-type WriteFn = (view: EditorView, before: string[], after: string[], selection?: { anchor: number }, select?: Selected | null) => void;
+type WriteFn = (view: EditorView, before: string[], after: string[], selection?: { anchor: number }, select?: Selected | null, extra?: StateEffect<unknown>[]) => void;
 
 interface Bound {
   select: (view: EditorView, p: BlockPos, idx: number) => void;
@@ -85,12 +85,47 @@ export class WidgetHost {
     this.lastModal.open();
   }
 
-  /** 改原图尺寸（文件变小，笔记里显示宽度不动） */
+  /**
+   * 改原图尺寸（文件变小）。笔记里的显示宽度一般不动；单张图缩到比链接里写的宽度还小时去掉链接里的宽度，
+   * 否则会被放大到原来的宽度显示、发糊（#18）。换图和去宽度在同一个 transaction 里，⌘Z 一步撤回。
+   */
   resizeOriginal(view: EditorView, p: BlockPos, idx: number): void {
-    const f = imgFile(this.app, p.block.imgs[idx], this.path(view));
+    const img = p.block.imgs[idx];
+    const f = imgFile(this.app, img, this.path(view));
     if (!canEdit(f)) return void new Notice(t.notEditable);
-    this.lastModal = new ResizeModal(this.app, f, () => recordEdit(view, f.path));
+    this.lastModal = new ResizeModal(this.app, f, (w) => {
+      const undo = this.dropWidth(view, img, w, f.path);
+      if (!undo) recordEdit(view, f.path);
+      return undo ?? undefined;
+    });
     this.lastModal.open();
+  }
+
+  /**
+   * 调整原图尺寸后：单张图、链接宽度比新宽度大时去掉宽度（连同高度），并记一步换图。
+   * 去掉了返回「写回宽度」：保存提示里点撤销（只换回图）时调用；没去返回 null
+   */
+  private dropWidth(view: EditorView, img: Img, w: number, path: string): (() => void) | null {
+    if (!view.dom.isConnected) return null;
+    const before = docLines(view);
+    const i = findLine(before, img);
+    if (i < 0) return null;
+    const b = findBlocks(before).find((x) => i >= x.start && i < x.end);
+    const cur = b?.imgs.length === 1 ? b.imgs[0] : null;
+    if (!cur || cur.width === undefined || w >= cur.width) return null;
+    const after = before.slice();
+    after[i] = setImgWidth(cur, null);
+    this.b.write(view, before, after, undefined, undefined, [editMark(path)]);
+    const dropped = { ...cur, line: i, raw: after[i] };
+    return () => {
+      if (!view.dom.isConnected) return;
+      const now = docLines(view);
+      const j = findLine(now, dropped);
+      if (j < 0) return;
+      const back = now.slice();
+      back[j] = cur.raw;
+      this.b.write(view, now, back);
+    };
   }
 
   /** 透视校正（拍斜的幻灯片、白板拉正） */

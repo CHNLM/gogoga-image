@@ -28,13 +28,19 @@ const imageEdited = StateEffect.define<Mark>();
 const edits = new Map<number, Edit>();
 let next = 1;
 
-/** 保存成功后调用：笔记里记一步 */
-export function recordEdit(view: EditorView, path: string): void {
+/** 保存成功后：记下这一次编辑，返回要放进撤销记录的效果（和改文字放进同一个 transaction 时用） */
+export function editMark(path: string): StateEffect<Mark> {
   for (const e of edits.values()) if (e.path === path) e.dead = true;
   const token = next++;
   edits.set(token, { path, edited: true, dead: false });
+  return imageEdited.of({ path, token });
+}
+
+/** 保存成功后调用：笔记里记一步 */
+export function recordEdit(view: EditorView, path: string): void {
+  const effect = editMark(path);
   if (!view.dom.isConnected) return;
-  view.dispatch({ effects: imageEdited.of({ path, token }), annotations: isolateHistory.of("full") });
+  view.dispatch({ effects: effect, annotations: isolateHistory.of("full") });
 }
 
 /** 手动换（提示里的撤销、右键恢复）：换图，并记下现在是哪一边 */

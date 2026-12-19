@@ -319,7 +319,7 @@ export class AnnotateModal extends Modal {
   }
 
   private fontSize(): number {
-    return lineWidths(this.W, this.H)[0] * [7, 10, 14][this.prefs.size];
+    return lineWidths(this.W, this.H)[0] * [7, 10, 20][this.prefs.size];
   }
 
   /* ---------- 历史 ---------- */

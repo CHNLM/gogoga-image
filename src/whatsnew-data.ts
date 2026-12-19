@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.33.1",
+  "date": "2026-12-19",
+  "zh": "### 改进\n- 调大了图片标注的文字字号上限。仍有三档可选，小图的最大档从 28 像素增到 40 像素，约增大 43%。",
+  "en": "### Improved\n- Text annotations now have a larger maximum font size. On small images, the largest of the three sizes is about 43% larger, going from 28 px to 40 px."
+ },
+ {
   "version": "0.33.0",
   "date": "2026-12-18",
   "zh": "### 新增\n- 题注模板（#17）：设置里填上「题注模板」，粘贴、拖入图片时自动写上题注，比如 `{日期:YYYY-MM-DD HH:mm} {输入}`。变量和文件名模板一样，冒号、斜杠原样保留；`{序号}` 和文件名里的一致，文件名没有 `{序号}` 时是这次粘贴的第几张；两个模板都有 `{输入}` 时只弹一次框。几张并排时每张各写各的；跟在列表符号「- 」后面的图片、表格里的图片不写题注；「把替代文字当题注」开着时，单张图的题注写进替代文字。默认留空，不写题注。\n\n### 改进\n- 图片库记住上次的筛选条件（#19）：图片 / 其他附件、文件夹、排序、分组，关掉再开、重启 Obsidian 都照旧。「清理未引用的图片」照样筛未引用，类型和文件夹沿用记住的。搜索文字、「本篇笔记」范围、全部 / 未引用 / 已引用不记；记住的文件夹没了就回到全部文件夹。\n- 调整原图尺寸时，如果缩到比笔记里写的显示宽度还小，会去掉链接里的宽度，按新尺寸显示，不再被放大发糊（#18）。\n\n### 修复\n- 转格式时图片偶尔读不出来、或者转换出错：以前粘贴、拖入的图会直接存不下来，「插入附件」的图会悄悄留成原来的格式。现在都会存下原图，并提示「没转成格式（读取或转换时出错），留了原图」；关掉「压缩后提示省了多少」也照样提示。\n- 在引用、callout 里粘贴、拖入图片，或者用「从图片库插入图片」时，图片不再掉到引用外面：新加的每一行都带上和当前行一样的「> 」，两层引用、引用里的列表也一样。光标在只有「> 」的空行上时，图片直接放在这一行；在 callout 标题上时，标题留着不动，图片放到下一行。\n- 引用里、列表里的代码块中粘贴图片，代码块不再从那里断开。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-13",
   "zh": "### 新增\n- 手机、平板上选中图片后，工具条最前面多了一个拖动手柄，手指按住它拖，和电脑上拖图片一样：拖到另一张图左边或右边就并排，拖到两段文字之间就挪过去（用户反馈）。原来手机上在图片上划动只会滚动页面，没法拖去并排。",
   "en": "### Added\n- On phones and tablets, a selected image's toolbar now starts with a drag grip. Press and drag it just like dragging an image on desktop: drop beside another image to put them side by side, or between paragraphs to move it (user feedback). Before, swiping over an image only scrolled the page, so images couldn't be arranged side by side."
- },
- {
-  "version": "0.26.1",
-  "date": "2026-12-13",
-  "zh": "### 修复\n- 图片行紧跟在列表项下面（中间没空一行）时，编辑视图里并排的图片，在阅读视图里被拆开、上下错位（B 站用户反馈）。Markdown 会把这样的图片算进上面那个列表项，现在阅读视图也照样并排，排在那个列表项里。",
-  "en": "### Fixed\n- Images placed side by side on the line right below a list item (with no empty line in between) were split apart in reading view (Bilibili feedback). Markdown counts such a line as part of the list item; reading view now lays them out side by side inside that item, as in Live Preview."
  }
 ];
